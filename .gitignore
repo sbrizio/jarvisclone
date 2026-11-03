@@ -1,0 +1,17 @@
+# segreti: mai nel repository
+.env
+.env.*
+.ssh/
+# dati di esecuzione
+state/
+logs/
+installers/
+# pesanti, si rigenerano o arrivano nella fase 1
+venv/
+models/
+voices/
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+*.tmp

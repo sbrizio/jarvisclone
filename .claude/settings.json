@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./.ssh/**)",
+      "Edit(./.env)",
+      "Edit(./.ssh/**)",
+      "Read(/opt/jarvis/.env)",
+      "Read(/opt/jarvis/.ssh/**)",
+      "Bash(cat .env*)",
+      "Bash(cat .ssh/*)",
+      "Bash(cat /opt/jarvis-v2/.env*)",
+      "Bash(cat /opt/jarvis-v2/.ssh/*)",
+      "Bash(cat /opt/jarvis/.env*)",
+      "Bash(cat /opt/jarvis/.ssh/*)",
+      "Bash(rm -rf *)"
+    ],
+    "allow": [
+      "Bash(systemctl status *)",
+      "Bash(journalctl *)",
+      "Bash(/opt/jarvis-v2/venv/bin/python -m pytest*)",
+      "Bash(/opt/jarvis-v2/venv/bin/python -m py_compile *)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)"
+    ]
+  }
+}

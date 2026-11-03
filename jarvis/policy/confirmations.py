@@ -1,0 +1,108 @@
+"""Azioni in attesa di conferma: per Home Assistant e per le operazioni sui server.
+
+Regole (identiche al v1):
+  - medium: basta UNA conferma, voce oppure dashboard ("visual")
+  - high:   servono ENTRAMBE, voce E dashboard
+  - ogni attesa scade (confirm_timeout_seconds, o ttl indicato); scaduta = da richiedere da capo
+  - un rischio diverso da medium/high viene trattato come high (per sicurezza)
+
+Ogni attesa porta con sé la funzione run(by) che esegue l'azione dopo l'approvazione: run riceve chi ha dato
+l'ultima conferma, così il registro dice chi ha sbloccato l'azione.
+"""
+import secrets
+import threading
+import time
+from typing import Callable
+
+from jarvis import audit, settings
+
+CHANNELS = ("voice", "visual")
+
+_lock = threading.Lock()
+_pending: dict[str, dict] = {}
+
+
+def _new_id() -> str:
+    while True:
+        cid = secrets.token_hex(3)  # 6 caratteri, come nel v1
+        if cid not in _pending:
+            return cid
+
+
+def _purge() -> None:
+    now = time.time()
+    for cid in [c for c, p in _pending.items() if now > p["expires"]]:
+        p = _pending.pop(cid)
+        audit.log(p["entity"], p["action"], "system", "EXPIRED")
+
+
+def add(entity: str, action: str, risk: str, by: str, run: Callable[[str], dict],
+        detail: str = "", ttl: int | None = None) -> dict:
+    """Mette in attesa un'azione. entity è l'entità HA o un'etichetta (es. 'nodo1: riavvia servizio ncpa')."""
+    if risk not in ("medium", "high"):
+        risk = "high"
+    now = time.time()
+    with _lock:
+        cid = _new_id()
+        _pending[cid] = {"entity": entity, "action": action, "risk": risk, "by": by,
+                         "created": now, "expires": now + (ttl or settings.get().confirm_ttl),
+                         "got": set(), "run": run, "detail": detail}
+    audit.log(entity, action, by, "PENDING")
+    return {"entity": entity, "action": action, "status": "needs_confirmation",
+            "confirm_id": cid, "risk": risk}
+
+
+def list_pending() -> list[dict]:
+    with _lock:
+        _purge()
+        return [{"confirm_id": cid, "entity": p["entity"], "action": p["action"],
+                 "risk": p["risk"], "expires": p["expires"], "got": sorted(p["got"]),
+                 "needs": "both" if p["risk"] == "high" else "one",
+                 "detail": p.get("detail", "")}
+                for cid, p in _pending.items()]
+
+
+def get(cid: str) -> dict | None:
+    """Vista in sola lettura di un'attesa (la voce della fase 1 la usa per sapere da quando ascoltare il 'confermo')."""
+    with _lock:
+        _purge()
+        p = _pending.get(cid)
+        if not p:
+            return None
+        return {"confirm_id": cid, "entity": p["entity"], "action": p["action"], "risk": p["risk"],
+                "created": p["created"], "expires": p["expires"], "got": sorted(p["got"])}
+
+
+def confirm(cid: str, channel: str, by: str) -> dict:
+    """channel: 'voice' o 'visual'. high richiede entrambi, medium uno solo."""
+    if channel not in CHANNELS:
+        return {"status": "error", "detail": "canale non valido", "confirm_id": cid}
+    with _lock:
+        _purge()
+        p = _pending.get(cid)
+        if not p:
+            return {"status": "expired", "confirm_id": cid}
+        p["got"].add(channel)
+        base = {"entity": p["entity"], "action": p["action"], "confirm_id": cid}
+        if p["risk"] == "high" and p["got"] != set(CHANNELS):
+            missing = sorted(set(CHANNELS) - p["got"])
+            audit.log(p["entity"], p["action"], by, f"CONFIRM_{channel.upper()}")
+            return {**base, "status": "waiting", "missing": missing}
+        _pending.pop(cid)
+    audit.log(p["entity"], p["action"], by, "CONFIRMED")
+    return p["run"](by)
+
+
+def reject(cid: str, by: str) -> dict:
+    with _lock:
+        p = _pending.pop(cid, None)
+    if not p:
+        return {"status": "expired", "confirm_id": cid}
+    audit.log(p["entity"], p["action"], by, "REJECTED")
+    return {"status": "rejected", "entity": p["entity"], "action": p["action"], "confirm_id": cid}
+
+
+def clear() -> None:
+    """Svuota le attese (serve ai test)."""
+    with _lock:
+        _pending.clear()

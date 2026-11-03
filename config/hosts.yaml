@@ -1,0 +1,31 @@
+# Server gestibili da Jarvis tramite l'agente (/usr/local/sbin/jarvis-agent, chiave SSH vincolata).
+# Gruppi di operazioni possibili in ops:
+#   status            stato della macchina (low)
+#   diag              diagnosi in sola lettura: servizi, errori, log, stato-servizio, porte, rete, disco,
+#                     processi, ping, docker (low)
+#   apt-check         controlla gli aggiornamenti (low)
+#   apt-upgrade       apt upgrade (high)
+#   apt-full-upgrade  apt full-upgrade (high)
+#   service           service-restart di un servizio (high)
+#   script            list-scripts (low), install-script (high), run-script (high),
+#                     schedule-script (high), unschedule-script (medium)
+# Ciò che non è elencato per un host è negato, sia da Jarvis sia dall'agente sull'host.
+hosts:
+  linuxserver:          # VM 104 su pve
+    address: 192.168.1.17
+    ops: [status, apt-check, apt-upgrade, script, diag, service]
+  nodo1:                # CT 102 su pve
+    address: 192.168.1.12
+    ops: [status, apt-check, apt-upgrade, script, diag, service]
+  nodo2:                # CT 103 su pve2
+    address: 192.168.1.8
+    ops: [status, apt-check, apt-upgrade, script, diag, service]
+  servizi:              # CT 105 su pve
+    address: 192.168.1.15
+    ops: [status, apt-check, apt-upgrade, diag, service]
+  pve:                  # host Proxmox: solo controlli
+    address: 192.168.1.200
+    ops: [status, apt-check, diag]
+  pve2:
+    address: 192.168.1.201
+    ops: [status, apt-check, diag]

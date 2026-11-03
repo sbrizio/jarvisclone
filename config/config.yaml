@@ -1,0 +1,54 @@
+# Configurazione di Jarvis v2. I segreti (token e chiavi) stanno solo in .env.
+# Le sezioni voice: e persona: arrivano nella fase 1.
+
+home_assistant:
+  url: http://192.168.1.10:8123   # l'indirizzo che HA mostra nella console
+  # il token è in .env come HA_TOKEN
+
+proxmox:                                 # non ancora usata dal codice: il client API arriva nella fase 2 (pannelli HUD)
+  api_host: 192.168.1.200                # cluster Datacenter, nodi pve e pve2
+  port: 8006
+  verify_tls: false                      # certificato self-signed; meglio installare la CA quando possibile
+
+nas:
+  host: 192.168.1.202                    # Synology DS1821+ (XPEnology)
+
+jarvis:
+  host: 192.168.1.230                    # IP della VM jarvis: è anche la provenienza ammessa dagli agenti (from=)
+  dashboard_port: 8001                   # il v2 passa alla 8000 nella fase 2, quando il v1 va in archivio
+  confirm_timeout_seconds: 60
+
+llm:
+  max_history: 8
+  providers:                     # in ordine: finita la quota si passa al successivo
+    - name: gemini-3.5-lite
+      base_url: https://generativelanguage.googleapis.com/v1beta/openai
+      key_env: GEMINI_API_KEY
+      model: gemini-3.5-flash-lite
+      vision: true
+    - name: gemini-3.1-lite
+      base_url: https://generativelanguage.googleapis.com/v1beta/openai
+      key_env: GEMINI_API_KEY
+      model: gemini-3.1-flash-lite
+      vision: true
+    - name: groq-gptoss
+      base_url: https://api.groq.com/openai/v1
+      key_env: GROQ_API_KEY
+      model: openai/gpt-oss-120b
+      vision: false
+    - name: groq-qwen
+      base_url: https://api.groq.com/openai/v1
+      key_env: GROQ_API_KEY
+      model: qwen/qwen3.8-27b
+      vision: false
+    # mistral fuori dalla fila finché risponde sempre 429 (piano Experiment da controllare, chiave da rigenerare)
+    # - name: mistral
+    #   base_url: https://api.mistral.ai/v1
+    #   key_env: MISTRAL_API_KEY
+    #   model: mistral-small-latest
+    #   vision: true
+    - name: openrouter
+      base_url: https://openrouter.ai/api/v1
+      key_env: OPENROUTER_API_KEY
+      model: google/gemma-4-31b-it:free
+      vision: false

@@ -1,0 +1,92 @@
+# Entità di Home Assistant che Jarvis può usare, con il loro livello di rischio.
+#
+# Tutto ciò che NON è elencato qui è NEGATO (lo decide il codice, jarvis/policy/rules.py).
+# Anche per un'entità elencata sono negate le azioni non previste per il suo tipo (light, switch, ...).
+#
+# Livelli di rischio (le letture "read" sono sempre consentite per le entità elencate):
+#   low    -> esecuzione diretta
+#   medium -> serve UNA conferma: voce oppure dashboard
+#   high   -> servono ENTRAMBE: voce E dashboard
+luci:
+  - id: light.luci_soggiorno
+    risk: low
+  - id: light.luci_camera
+    risk: low
+  - id: light.scrivania
+    risk: low
+  - id: light.luce_comodino
+    risk: low
+
+prese_e_interruttori:
+  - id: switch.lampada_scrivania_switch_1
+    risk: low
+  - id: switch.presa_scrivania_switch_1
+    risk: medium       # può spegnere il PC o periferiche
+  - id: switch.t34_smart_plug_switch_1
+    risk: medium
+  - id: switch.sonoff_100229daa8
+    risk: medium
+  - id: switch.pc_socket_1
+    risk: high         # alimentazione del PC principale
+
+alimentazione_server_e_nas:
+  - id: switch.nas_power
+    risk: high
+  - id: switch.stefanoserver_power
+    risk: high
+  - id: switch.nas
+    risk: high
+  - id: switch.stefano_server
+    risk: high
+
+riavvii_e_spegnimenti:
+  - id: button.nas_reboot
+    risk: high
+  - id: button.nas_shutdown
+    risk: high
+  - id: button.pve_riavvia
+    risk: high
+  - id: button.pve2_riavvia
+    risk: high
+  - id: button.pve_shut_down
+    risk: high
+  - id: button.pve2_shut_down
+    risk: high
+  - id: button.stefanoserver_restart
+    risk: high
+
+wake_on_lan:
+  - id: button.wake_on_lan_2c_56_dc_4b_1b_2f
+    risk: low
+
+musica_e_media:
+  - id: media_player.salotto
+    risk: low
+  - id: media_player.sonos
+    risk: low
+  - id: media_player.smart_monitor_m5
+    risk: low
+
+robot_aspirapolvere:
+  - id: vacuum.roborock_qv_35s
+    risk: medium
+
+stato_homelab_sola_lettura:
+  - id: sensor.pve_cpu_usage
+    risk: low
+  - id: sensor.pve2_cpu_usage
+    risk: low
+  - id: sensor.pve2_status
+    risk: low
+  - id: sensor.nas_cpu_load
+    risk: low
+  - id: sensor.nas_temperatura
+    risk: low
+  - id: sensor.homelab_sensore_temperatura_temperatura_stanza
+    risk: low
+
+meteo_e_altro:
+  - id: weather.forecast_casa
+    risk: low
+  - id: todo.lista_della_spesa
+    risk: low

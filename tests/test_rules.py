@@ -1,0 +1,69 @@
+"""Regole di rischio: ciò che non è elencato è negato; decide il codice."""
+from pathlib import Path
+
+import pytest
+
+from jarvis import settings
+from jarvis.policy import rules
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def test_entita_non_elencata_negata():
+    assert rules.decide("light.non_esiste", "turn_on") == "deny"
+    assert rules.decide("light.non_esiste", "read") == "deny"
+
+
+def test_defaults_ignorato():
+    # nel file di prova defaults dice "low": non deve aprire niente
+    assert rules.decide("switch.qualunque", "turn_on") == "deny"
+
+
+def test_azione_non_prevista_per_il_tipo_negata():
+    assert rules.decide("light.prova", "press") == "deny"
+    assert rules.decide("sensor.cpu", "turn_on") == "deny"
+    assert rules.decide("button.riavvia", "read") == "deny"  # i pulsanti non hanno read
+
+
+def test_tipo_senza_azioni_consentite_sempre_negato():
+    assert rules.decide("lock.porta", "read") == "deny"
+    assert rules.decide("lock.porta", "unlock") == "deny"
+
+
+def test_lettura_consentita_anche_su_entita_high():
+    assert rules.decide("switch.alta", "read") == "allow"
+    assert rules.decide("sensor.cpu", "read") == "allow"
+
+
+@pytest.mark.parametrize("entity,action,expected", [
+    ("light.prova", "turn_on", "allow"),
+    ("switch.media", "turn_on", "confirm"),
+    ("switch.alta", "turn_off", "confirm"),
+    ("button.riavvia", "press", "confirm"),
+])
+def test_livelli(entity, action, expected):
+    assert rules.decide(entity, action) == expected
+
+
+def test_tabella_passata_esplicitamente():
+    assert rules.decide("light.x", "turn_on", {"light.x": "low"}) == "allow"
+    assert rules.decide("light.prova", "turn_on", {}) == "deny"
+
+
+def test_rischio_non_valido_blocca():
+    with pytest.raises(ValueError):
+        rules.load_risk_table({"luci": [{"id": "light.a", "risk": "bassissimo"}]})
+    with pytest.raises(ValueError):
+        rules.load_risk_table({"luci": [{"id": "light.a"}]})
+
+
+def test_config_reale_valida():
+    """Il vero config/entities.yaml del v2 si carica e non contiene una sezione defaults."""
+    real = settings.load(ROOT)
+    table = rules.load_risk_table(real.entities)
+    assert "defaults" not in real.entities
+    assert len(table) > 0
+    assert table["switch.pc_socket_1"] == "high"
+    assert table["button.pve_riavvia"] == "high"
+    for eid in table:
+        assert eid.split(".")[0] in rules.ALLOWED_ACTIONS, f"{eid}: tipo senza azioni consentite"
