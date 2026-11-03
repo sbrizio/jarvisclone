@@ -229,6 +229,133 @@ def run(engines: list[str]) -> list[dict]:
     return rows
 
 
+# ---------------- prova 2: solo Gemini, un solo modello, indicazione di stile ----------------
+
+AUDIO2 = BASE / "audio2"
+STILE = ("Parla come un assistente personale elegante e sicuro di sé: tono caldo e calmo, ritmo naturale, "
+         "pause brevi, un filo di ironia.")
+# riscritte per l'ascolto: numeri in lettere, frasi brevi (nodo1 -> "nodo uno"; pve, NAS, ncpa lasciati come sono)
+FRASI2 = [
+    "Buonasera, Stefano. Il nodo pve è acceso. La CPU è al dodici per cento. "
+    "E il NAS ha tutti e otto i dischi in salute.",
+    "Vuoi che riavvii la macchina virtuale linuxserver? Per procedere, di' confermo.",
+    "Ho controllato nodo uno. Il servizio ncpa è fermo da ieri sera. Ti propongo uno script per riavviarlo.",
+    "Fatto. Luci del soggiorno al quaranta per cento. Jellyfin è pronto sul televisore.",
+]
+VOCI2 = ["Orus", "Charon", "Iapetus"]
+MODELLO2 = "gemini-3.8-flash-tts"
+MODI_STILE = {"system": "separata dal testo, come system_instruction",
+              "regia": "in una sezione \"note di regia\" separata dalla trascrizione",
+              "prefisso": "messa prima del testo",
+              "regia2": "in una sezione \"note di regia\" seguita dalla sezione \"trascrizione\"",
+              "semplice": "prima del testo, separata da una riga vuota"}
+MAX_ATTESA = 15 * 60  # oltre questa attesa (es. quota giornaliera) ci si ferma invece di aspettare per ore
+
+
+def _prompt2(text: str, modo: str) -> tuple[str, str | None]:
+    """(contenuto, system_instruction). 'system': stile separato dal testo; 'prefisso': stile prima del testo."""
+    if modo == "system":
+        return text, STILE
+    if modo == "regia":
+        return f"### NOTE DI REGIA (non leggerle)\n{STILE}\n\n#### TRASCRIZIONE (leggi solo questa)\n{text}", None
+    if modo == "regia2":
+        return f"### NOTE DI REGIA\n{STILE}\n\n### TRASCRIZIONE\n{text}", None
+    if modo == "semplice":
+        return f"{STILE}\n\n{text}", None
+    return f"{STILE}\nLeggi ad alta voce solo questo testo:\n{text}", None
+
+
+def _words_per_second(text: str, seconds: float) -> float:
+    return len(text.split()) / seconds if seconds else 0.0
+
+
+class Stop2(Exception):
+    """Arresto della prova 2 (quota giornaliera, errore): porta con sé i risultati fin lì."""
+
+    def __init__(self, reason, rows):
+        super().__init__(reason)
+        self.reason, self.rows = reason, rows
+
+
+def run2(model: str, voices: list[str], modo: str, frasi: list[int], out: Path) -> list[dict]:
+    from google import genai
+    from google.genai import types
+    key = _load_gemini_key()
+    if not key:
+        raise SystemExit("GEMINI_API_KEY non trovata nel .env")
+    client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=90000))
+    out.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for voice in voices:
+        for i in frasi:
+            text = FRASI2[i - 1]
+            contents, system = _prompt2(text, modo)
+            cfg = types.GenerateContentConfig(
+                response_modalities=["AUDIO"], system_instruction=system,
+                speech_config=types.SpeechConfig(voice_config=types.VoiceConfig(
+                    prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voice))))
+            waited = 0.0
+            while True:
+                t1 = time.perf_counter()
+                try:
+                    r = client.models.generate_content(model=model, contents=contents, config=cfg)
+                    part = r.candidates[0].content.parts[0].inline_data
+                    data, mime = part.data, (part.mime_type or "").lower()
+                    if data[:4] != b"RIFF":
+                        m = re.search(r"rate=(\d+)", mime)
+                        data = _wav(data, int(m.group(1)) if m else 24000)
+                    gen = time.perf_counter() - t1
+                    break
+                except Exception as e:
+                    t = _redact(e)
+                    if not (getattr(e, "code", None) == 429 or "RESOURCE_EXHAUSTED" in t):
+                        raise Stop2(f"{voice}/frase{i}: errore non di quota: {t[:300]}", rows)
+                    m = re.search(r"retryDelay'?\"?\s*:\s*'?\"?(\d+)", t)
+                    wait = int(m.group(1)) + 2 if m else 65
+                    if "PerDay" in t or waited + wait > MAX_ATTESA:
+                        raise Stop2(f"{voice}/frase{i}: quota esaurita, Google chiede di aspettare {wait} s "
+                                    f"(circa {wait / 3600:.1f} ore; quota giornaliera: {'sì' if 'PerDay' in t else 'no'})", rows)
+                    print(f"  quota al minuto su {model}: aspetto {wait}s", flush=True)
+                    time.sleep(wait)
+                    waited += wait
+            fname = f"gemini-{voice.lower()}-frase{i}.wav"
+            (out / fname).write_bytes(data)
+            dur = _wav_seconds(data)
+            rows.append({"file": fname, "voce": voice, "frase": i, "modello": model, "modo_stile": modo,
+                         "tempo": round(gen, 2), "attesa_quota": round(waited), "durata": round(dur, 1),
+                         "parole_al_secondo": round(_words_per_second(text, dur), 2)})
+            print(f"{fname}: {gen:.2f}s, audio {dur:.1f}s, {_words_per_second(text, dur):.2f} parole/s", flush=True)
+    return rows
+
+
+def write_index2(data: dict) -> list[str]:
+    rows, stop, note = data.get("righe") or [], data.get("stop"), data.get("note") or {}
+    if not rows and not stop:
+        return []
+    r0 = rows[0] if rows else {"modello": MODELLO2, "modo_stile": "regia2"}
+    lines = ["", "---", "", "# Prova d'ascolto 2: solo Gemini, con indicazione di stile", "",
+             f"File in `audio2/`. Un solo modello per tutti i file: **{r0['modello']}** "
+             f"(quando finisce la quota si aspetta, non si cambia modello).",
+             f"Indicazione di stile in ogni richiesta ({MODI_STILE[r0['modo_stile']]}):",
+             f"> {STILE}", "",
+             "**Parole al secondo**: la voce italiana parla di solito a 2–3 parole al secondo. Un valore molto più basso "
+             "farebbe pensare che abbia letto ad alta voce anche l'indicazione di stile.", "",
+             "| File | Voce | Frase | Tempo per generarla | Attesa per quota | Durata audio | Parole/s | Controllo |",
+             "|---|---|---|---|---|---|---|---|"]
+    lines += [f"| `{r['file']}` | {r['voce']} | {r['frase']} | {r['tempo']} s | {r['attesa_quota']} s | "
+              f"{r['durata']} s | {r['parole_al_secondo']} | {note.get(r['file'], '-')} |" for r in rows]
+    if stop:
+        lines += ["", f"**Prova fermata prima della fine:** {stop}. Generati {len(rows)} file su "
+                      f"{len(VOCI2) * len(FRASI2)}."]
+    if data.get("formati"):
+        lines += ["", "## Come passare l'indicazione di stile: formati provati (Orus, frase 1)", "",
+                  "| Formato | Esito |", "|---|---|"] + [f"| {k} | {v} |" for k, v in data["formati"].items()]
+    lines += ["", "Dove gira: rete (Google). Quote: piano gratuito con limiti al minuto e al giorno; "
+              "sul piano gratuito i testi possono essere usati per l'addestramento.", "",
+              "## Le frasi della prova 2", ""] + [f"{i}. {t}" for i, t in enumerate(FRASI2, 1)]
+    return lines
+
+
 def write_index(rows: list[dict]) -> None:
     lines = ["# Prova d'ascolto delle voci", "",
              f"Generato il {time.strftime('%d/%m/%Y %H:%M')} sulla VM jarvis (4 CPU, nessuna GPU) con `tools/prova_voci.py`.",
@@ -250,6 +377,8 @@ def write_index(rows: list[dict]) -> None:
     lines += [f"| `{r['file']}` | {r['motore']} | {r['voce']} | {r['frase']} | {r['tempo']} s | {r['dove']} | "
               f"{r['quote'].split(';')[0]} |" for r in rows if "file" in r]
     lines += ["", "## Le frasi", ""] + [f"{i}. {t}" for i, t in enumerate(FRASI, 1)]
+    res2 = BASE / "risultati2.json"
+    lines += write_index2(json.loads(res2.read_text()) if res2.exists() else [])
     (BASE / "indice.md").write_text("\n".join(lines) + "\n")
     (BASE / "risultati.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1))
 
@@ -258,7 +387,28 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--solo", nargs="*", choices=list(ENGINES), help="motori da provare (default: tutti)")
     ap.add_argument("--modelli-gemini", action="store_true", help="elenca i modelli TTS Gemini disponibili")
+    ap.add_argument("--prova2", action="store_true", help="prova 2: solo Gemini, un modello, con stile")
+    ap.add_argument("--modello", default=MODELLO2)
+    ap.add_argument("--voci", nargs="*", default=VOCI2)
+    ap.add_argument("--frasi", nargs="*", type=int, default=[1, 2, 3, 4])
+    ap.add_argument("--modo-stile", choices=["system", "prefisso", "regia", "regia2", "semplice"], default="system")
+    ap.add_argument("--sonda", action="store_true", help="prova 2 di controllo: scrive in audio2-sonda/, non nell'indice")
     a = ap.parse_args()
+    if a.prova2:
+        out = BASE / ("audio2-sonda" if a.sonda else "audio2")
+        stop = None
+        try:
+            rows = run2(a.modello, a.voci, a.modo_stile, a.frasi, out)
+        except Stop2 as e:
+            rows, stop = e.rows, e.reason
+            print("FERMATO:", stop, flush=True)
+        if not a.sonda:
+            (BASE / "risultati2.json").write_text(json.dumps({"righe": rows, "stop": stop, "note": {}},
+                                                             ensure_ascii=False, indent=1))
+            res = BASE / "risultati.json"
+            write_index(json.loads(res.read_text()) if res.exists() else [])
+            print(f"indice: {BASE / 'indice.md'}")
+        return
     if a.modelli_gemini:
         from google import genai
         try:
