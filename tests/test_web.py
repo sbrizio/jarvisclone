@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from jarvis import camera, events, memory
+from jarvis.policy import confirmations
 from jarvis.web import app as webapp
 from tests.conftest import CLIENT_KEY, DASHBOARD_KEY
 
@@ -104,19 +105,140 @@ def test_client_chiuso_senza_client_key(client):
     assert client.get("/api/catalog", headers={"X-Client-Key": "qualunque"}).status_code == 401
 
 
-def test_client_con_chiave(monkeypatch, fake_ha):
+HK = {"X-Client-Key": CLIENT_KEY}
+
+
+@pytest.fixture
+def mark(monkeypatch, fake_ha):
+    """Server con CLIENT_KEY impostata; restituisce (client http, HA finto)."""
     monkeypatch.setenv("CLIENT_KEY", CLIENT_KEY)
-    hk = {"X-Client-Key": CLIENT_KEY}
+    with TestClient(webapp.create_app()) as c:
+        yield c, fake_ha
+
+
+def _ask(c, entity="switch.media", action="turn_on"):
+    r = c.post("/api/client/request", json={"entity": entity, "action": action}, headers=HK).json()
+    assert r["status"] == "needs_confirmation"
+    return r["confirm_id"]
+
+
+def _mark_confirm(c, cid, text, channel="voice"):
+    return c.post("/api/client/confirm", json={"confirm_id": cid, "channel": channel, "text": text}, headers=HK)
+
+
+def _executed(fake_ha):
+    return [c for c in fake_ha.calls if c[0] == "POST"]
+
+
+def test_client_catalogo_e_richiesta(mark):
+    c, _ = mark
+    assert c.get("/api/catalog", headers={"X-Client-Key": DASHBOARD_KEY}).status_code == 401
+    cat = c.get("/api/catalog", headers=HK).json()
+    assert {i["id"] for i in cat} >= {"light.prova", "switch.alta"}
+    _ask(c)
+
+
+def test_client_visual_vietato(mark):
+    c, ha = mark
+    cid = _ask(c)
+    r = _mark_confirm(c, cid, "confermo", channel="visual")
+    assert r.status_code == 403
+    assert confirmations.get(cid)["got"] == []          # nessun canale registrato
+    assert _executed(ha) == []
+
+
+@pytest.mark.parametrize("channel", ["gesto", "telegram", "", "Voice"])
+def test_client_canale_sconosciuto(mark, channel):
+    c, ha = mark
+    cid = _ask(c)
+    assert _mark_confirm(c, cid, "confermo", channel=channel).status_code == 400
+    assert confirmations.get(cid)["got"] == [] and _executed(ha) == []
+
+
+def test_client_voice_senza_testo_422(mark):
+    c, ha = mark
+    cid = _ask(c)
+    r = c.post("/api/client/confirm", json={"confirm_id": cid, "channel": "voice"}, headers=HK)
+    assert r.status_code == 422
+    assert confirmations.get(cid)["got"] == [] and _executed(ha) == []
+
+
+@pytest.mark.parametrize("text", ["", "sì", "va bene, procedi", "ok fallo", "riconfermo", "confermato",
+                                  "non confermo", "confermo... no aspetta", "annulla, non confermo",
+                                  "stop confermo"])
+def test_client_voice_senza_confermo_non_conferma(mark, actions_log, text):
+    c, ha = mark
+    cid = _ask(c)
+    res = _mark_confirm(c, cid, text).json()
+    assert res["status"] == "not_confirmed"
+    assert confirmations.get(cid)["got"] == []          # l'attesa resta com'era
+    assert _executed(ha) == []
+    assert actions_log()[-1].endswith("NOT_CONFIRMED switch.media turn_on by=mark-lv-voice")
+
+
+@pytest.mark.parametrize("text", ["confermo", "Sì, confermo.", "CONFERMO", "va bene confermo grazie"])
+def test_client_voice_con_confermo_medium_eseguita(mark, actions_log, text):
+    c, ha = mark
+    cid = _ask(c)
+    res = _mark_confirm(c, cid, text).json()
+    assert res["status"] == "ok"
+    assert _executed(ha)[0][1].endswith("/api/services/switch/turn_on")
+    assert actions_log()[-2].endswith("CONFIRMED switch.media turn_on by=mark-lv-voice")
+
+
+def test_client_high_serve_sempre_la_dashboard(mark):
+    c, ha = mark
+    cid = _ask(c, "button.riavvia", "press")
+    w = _mark_confirm(c, cid, "confermo").json()
+    assert w["status"] == "waiting" and w["missing"] == ["visual"]
+    w = _mark_confirm(c, cid, "confermo").json()          # ripetere la voce non basta
+    assert w["status"] == "waiting" and _executed(ha) == []
+    assert _mark_confirm(c, cid, "confermo", channel="visual").status_code == 403
+    assert _executed(ha) == []
+    # solo la dashboard, con la sua chiave, completa la conferma
+    assert c.post("/api/confirm", json={"confirm_id": cid}, headers=H).json()["status"] == "ok"
+    assert _executed(ha)[0][1].endswith("/api/services/button/press")
+
+
+def test_client_key_non_apre_la_dashboard(mark, monkeypatch):
+    c, ha = mark
+    cid = _ask(c, "button.riavvia", "press")
+    as_dash = {"X-Jarvis-Key": CLIENT_KEY}
+    assert c.post("/api/confirm", json={"confirm_id": cid}, headers=as_dash).status_code == 401
+    assert c.post("/api/reject", json={"confirm_id": cid}, headers=as_dash).status_code == 401
+    assert c.post("/api/request", json={"entity": "light.prova", "action": "turn_on"}, headers=as_dash).status_code == 401
+    monkeypatch.setenv("JARVIS_TEST_MODE", "1")
+    assert c.post("/api/test/voice", json={"confirm_id": cid}, headers=as_dash).status_code == 401
+    with pytest.raises(WebSocketDisconnect):
+        with c.websocket_connect(f"/ws?key={CLIENT_KEY}") as ws:
+            ws.receive_json()
+    assert confirmations.get(cid)["got"] == [] and _executed(ha) == []
+
+
+def test_dashboard_key_non_apre_il_client(mark):
+    c, ha = mark
+    cid = _ask(c)
+    r = c.post("/api/client/confirm", json={"confirm_id": cid, "channel": "voice", "text": "confermo"},
+               headers={"X-Client-Key": DASHBOARD_KEY})
+    assert r.status_code == 401 and _executed(ha) == []
+
+
+def test_chiavi_uguali_client_chiuso(monkeypatch, fake_ha):
+    monkeypatch.setenv("CLIENT_KEY", DASHBOARD_KEY)
     with TestClient(webapp.create_app()) as c:
         assert c.get("/api/catalog", headers={"X-Client-Key": DASHBOARD_KEY}).status_code == 401
-        cat = c.get("/api/catalog", headers=hk).json()
-        assert {i["id"] for i in cat} >= {"light.prova", "switch.alta"}
-        r = c.post("/api/client/request", json={"entity": "switch.media", "action": "turn_on"}, headers=hk).json()
-        assert r["status"] == "needs_confirmation"
-        assert c.post("/api/client/confirm", json={"confirm_id": r["confirm_id"], "channel": "gesto"},
-                      headers=hk).status_code == 400
-        res = c.post("/api/client/confirm", json={"confirm_id": r["confirm_id"], "channel": "visual"}, headers=hk).json()
-        assert res["status"] == "ok"
+        assert c.post("/api/client/request", json={"entity": "light.prova", "action": "turn_on"},
+                      headers={"X-Client-Key": DASHBOARD_KEY}).status_code == 401
+        # la dashboard continua a funzionare
+        assert c.post("/api/request", json={"entity": "light.prova", "action": "turn_on"}, headers=H).status_code == 200
+
+
+def test_frasi():
+    from jarvis.policy import phrases
+    assert phrases.is_confirmation("Confermo")
+    assert not phrases.is_confirmation(None)
+    assert not phrases.is_confirmation("non confermo")
+    assert phrases.is_refusal("no, lascia stare") and not phrases.is_refusal("confermo")
 
 
 # ---- telecamera ----

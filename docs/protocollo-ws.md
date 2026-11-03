@@ -27,7 +27,7 @@ con la voce nella fase 1.
 | `POST /api/camera` | dashboard | `{"on": bool}` | `{"status","state"}` o `{"status":"error","detail"}` |
 | `GET /api/catalog` | client | | `[{"id","name","state","risk","actions"}]` |
 | `POST /api/client/request` | client | `{"entity","action"}` | esito |
-| `POST /api/client/confirm` | client | `{"confirm_id","channel":"voice"\|"visual"}` | esito; altro canale: 400 |
+| `POST /api/client/confirm` | client | `{"confirm_id","channel":"voice","text":"<frase sentita>"}` | esito. Se `text` non contiene "confermo" o contiene un rifiuto: `not_confirmed`. `visual`: 403 (solo dalla dashboard). Altro canale: 400. Senza `text`: 422 (**cambiato rispetto al v1**) |
 | `POST /api/client/reject` | client | `{"confirm_id"}` | esito |
 
 Esito di un'azione: sempre `status`, quasi sempre anche `entity`/`action`.
@@ -40,6 +40,7 @@ Esito di un'azione: sempre `status`, quasi sempre anche `entity`/`action`.
 | `denied` | | non consentita dalle regole |
 | `rejected` | `confirm_id` | rifiutata |
 | `expired` | `confirm_id` | scaduta o inesistente |
+| `not_confirmed` | `confirm_id`, `detail` | Mark LV: la frase non vale come conferma; l'attesa resta com'era |
 | `error` | `detail` | errore (HA, SSH, parametri) |
 
 ## WebSocket `/ws`: eventi per la dashboard (server → browser)

@@ -1,20 +1,26 @@
-"""API per il client Mark LV, con la sua chiave (CLIENT_KEY). Senza CLIENT_KEY nel .env è tutto chiuso."""
+"""API per il client Mark LV, con la sua chiave (CLIENT_KEY). Senza CLIENT_KEY nel .env è tutto chiuso.
+
+Conferme da Mark LV: SOLO canale "voice", e solo se il testo sentito contiene "confermo" (policy/phrases.py).
+Il canale "visual" resta della dashboard (DASHBOARD_KEY): così un'azione high richiede sempre anche la dashboard.
+"""
 import asyncio
 
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
 
-from jarvis import ha
-from jarvis.policy import rules
+from jarvis import audit, ha
+from jarvis.policy import confirmations, phrases, rules
 from jarvis.web import auth, hub
 from jarvis.web.routes_actions import ActionIn, ConfirmIn
 
 router = APIRouter()
+CLIENT_BY = "mark-lv-voice"
 
 
 class ClientConfirmIn(BaseModel):
     confirm_id: str
     channel: str
+    text: str  # la frase sentita da Mark LV: è un dato, la decisione la prende phrases.is_confirmation
 
 
 @router.get("/api/catalog")
@@ -32,9 +38,19 @@ async def api_client_request(body: ActionIn, x_client_key: str | None = Header(N
 @router.post("/api/client/confirm")
 async def api_client_confirm(body: ClientConfirmIn, x_client_key: str | None = Header(None)):
     auth.require_client(x_client_key)
-    if body.channel not in ("voice", "visual"):
+    if body.channel == "visual":
+        raise HTTPException(status_code=403, detail="la conferma visual si dà solo dalla dashboard")
+    if body.channel != "voice":
         raise HTTPException(status_code=400)
-    return await hub.do_confirm(body.confirm_id, body.channel, f"mark-lv-{body.channel}")
+    if not phrases.is_confirmation(body.text):
+        p = confirmations.get(body.confirm_id)
+        audit.log(p["entity"] if p else f"codice_{body.confirm_id}", p["action"] if p else "confirm",
+                  CLIENT_BY, "NOT_CONFIRMED")
+        res = {"status": "not_confirmed", "confirm_id": body.confirm_id,
+               "detail": "Il testo sentito non contiene 'confermo' (o contiene un rifiuto)."}
+        await hub.report(res)
+        return res
+    return await hub.do_confirm(body.confirm_id, "voice", CLIENT_BY)
 
 
 @router.post("/api/client/reject")

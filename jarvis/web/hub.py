@@ -40,6 +40,8 @@ async def report(res: dict) -> None:
         await events.publish(ev("denied", f"{what}: rifiutato"))
     elif st == "expired":
         await events.publish(ev("error", f"codice {cid}: scaduto o inesistente"))
+    elif st == "not_confirmed":
+        await events.publish(ev("confirm", f"codice {cid}: non confermato, serve la parola 'confermo'"))
     else:
         await events.publish(ev("error", f"{what}: {res.get('detail', st)}"))
     await push_pending()

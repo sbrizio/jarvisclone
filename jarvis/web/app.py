@@ -9,7 +9,7 @@ from fastapi import FastAPI
 
 from jarvis import events, memory
 from jarvis.policy import rules
-from jarvis.web import hub, routes_actions, routes_camera, routes_client
+from jarvis.web import auth, hub, routes_actions, routes_camera, routes_client
 
 
 class HideKey(logging.Filter):
@@ -35,6 +35,9 @@ async def lifespan(app):
     if not os.environ.get("DASHBOARD_KEY"):
         raise RuntimeError("DASHBOARD_KEY mancante nel .env: il server non parte senza chiave")
     rules.risk_table()  # un entities.yaml non valido blocca l'avvio, come nel v1
+    if not auth.keys_distinct():
+        logging.getLogger("jarvis").warning(
+            "CLIENT_KEY uguale a DASHBOARD_KEY: accesso Mark LV chiuso finché non si usa una chiave diversa")
     events.attach_loop(asyncio.get_running_loop())
     unsubs = [events.subscribe(hub.send_all), events.subscribe(memory.record)]
     task = asyncio.create_task(hub.expiry_loop())

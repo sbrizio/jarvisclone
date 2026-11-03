@@ -37,6 +37,7 @@ jarvis/
   memory.py    RECENT: ultimi 60 eventi con testo (contesto per il cervello)
   policy/rules.py          ALLOWED_ACTIONS, tabella dei rischi, decide() -> deny/allow/confirm (puro)
   policy/confirmations.py  add/confirm/reject/list_pending/get; run(by) eseguita dopo l'approvazione
+  policy/phrases.py        quando una frase detta vale come conferma ("confermo", senza rifiuti)
   ha.py        client REST di Home Assistant: stato, servizi, meteo con previsioni a 4 giorni, catalogo
   actions.py   request_action(): rules -> confirmations -> execute (ha)
   ops.py       server_op / propose_script / schedule_script via SSH (chiave JARVIS_ROOT/.ssh/id_jarvis)
@@ -77,5 +78,6 @@ Con `JARVIS_TEST_MODE=1` si attiva `/api/test/voice`.
   l'agente su `pve`/`pve2` (solo status, apt-check e diag) e con i sensori e pulsanti di HA.
 - Le operazioni in background pubblicano l'esito sul bus con `source="ops"`; la voce della fase 1 si iscriverà
   per leggerlo ad alta voce.
-- Mark LV può confermare anche sul canale `voice` (`/api/client/confirm`), come nel v1: è da decidere se va
-  tenuto (vedi il resoconto del passo 4).
+- Mark LV (`CLIENT_KEY`) conferma **solo** sul canale `voice`, e solo se il testo sentito vale come conferma
+  (`policy/phrases.py`: contiene "confermo" e nessun rifiuto, compreso "non"). Il canale `visual` si dà solo
+  con `DASHBOARD_KEY`. Se `CLIENT_KEY` è uguale a `DASHBOARD_KEY`, l'accesso client resta chiuso.
