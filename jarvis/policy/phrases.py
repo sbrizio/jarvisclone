@@ -17,3 +17,14 @@ def is_confirmation(text: str | None) -> bool:
 
 def is_refusal(text: str | None) -> bool:
     return bool(NO.search(text or ""))
+
+
+# Parole che somigliano a "confermo" ma non lo sono ("confirmo", "confermato", "conferma"): non valgono mai come
+# conferma, ma vale la pena registrarle, perché dicono quanto spesso la trascrizione sbaglia la parola.
+NEAR = re.compile(r"\bconf[ei]rm\w*", re.I)
+
+
+def is_near_miss(text: str | None) -> bool:
+    """True se la frase ha una parola simile a "confermo" ma non "confermo" (serve solo al registro)."""
+    text = text or ""
+    return bool(NEAR.search(text)) and not YES.search(text)

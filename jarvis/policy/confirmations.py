@@ -20,6 +20,12 @@ CHANNELS = ("voice", "visual")
 
 _lock = threading.Lock()
 _pending: dict[str, dict] = {}
+_changed_at = 0.0  # ultimo istante in cui l'elenco delle attese è cambiato (aggiunta, rimozione, scadenza)
+
+
+def _touch(now: float | None = None) -> None:
+    global _changed_at
+    _changed_at = time.time() if now is None else now
 
 
 def _new_id() -> str:
@@ -33,6 +39,7 @@ def _purge() -> None:
     now = time.time()
     for cid in [c for c, p in _pending.items() if now > p["expires"]]:
         p = _pending.pop(cid)
+        _touch(now)
         audit.log(p["entity"], p["action"], "system", "EXPIRED")
 
 
@@ -47,6 +54,7 @@ def add(entity: str, action: str, risk: str, by: str, run: Callable[[str], dict]
         _pending[cid] = {"entity": entity, "action": action, "risk": risk, "by": by,
                          "created": now, "expires": now + (ttl or settings.get().confirm_ttl),
                          "got": set(), "run": run, "detail": detail}
+        _touch(now)
     audit.log(entity, action, by, "PENDING")
     return {"entity": entity, "action": action, "status": "needs_confirmation",
             "confirm_id": cid, "risk": risk}
@@ -89,6 +97,7 @@ def confirm(cid: str, channel: str, by: str) -> dict:
             audit.log(p["entity"], p["action"], by, f"CONFIRM_{channel.upper()}")
             return {**base, "status": "waiting", "missing": missing}
         _pending.pop(cid)
+        _touch()
     audit.log(p["entity"], p["action"], by, "CONFIRMED")
     return p["run"](by)
 
@@ -96,13 +105,25 @@ def confirm(cid: str, channel: str, by: str) -> dict:
 def reject(cid: str, by: str) -> dict:
     with _lock:
         p = _pending.pop(cid, None)
+        if p:
+            _touch()
     if not p:
         return {"status": "expired", "confirm_id": cid}
     audit.log(p["entity"], p["action"], by, "REJECTED")
     return {"status": "rejected", "entity": p["entity"], "action": p["action"], "confirm_id": cid}
 
 
+def last_change() -> float:
+    """Istante dell'ultimo cambiamento dell'elenco delle attese. La conferma a voce vale solo per frasi iniziate
+    dopo: un "confermo" detto quando le attese erano due non deve valere per quella rimasta."""
+    with _lock:
+        _purge()
+        return _changed_at
+
+
 def clear() -> None:
     """Svuota le attese (serve ai test)."""
+    global _changed_at
     with _lock:
         _pending.clear()
+        _changed_at = 0.0

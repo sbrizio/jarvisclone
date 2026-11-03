@@ -9,9 +9,11 @@ Piano e fasi: `/opt/jarvis/docs/ripartenza-v2.md`. Il v1 sta in `/opt/jarvis` (t
 
 ## Stato
 
-- Fase 0 in corso. Il passo 4 (struttura, codice da tenere, test) è fatto.
-- Il servizio `jarvis-v2` su :8001 è il passo 5: il file andrà in `deploy/jarvis-v2.service`.
-- Non ci sono ancora voce (fase 1) né frontend HUD (fase 2).
+- Fase 0 chiusa: servizio `jarvis-v2` su :8001 (`deploy/jarvis-v2.service`), non abilitato all'avvio della macchina.
+- Fase 1 in corso: piano e ordine di scrittura in `docs/voce-struttura.md`. Scritte le regole pure della voce
+  (`jarvis/voice/`), non ancora collegate al server: il server non parla.
+- Modello Live `gemini-3.8-live`, riserva `gemini-3.1-flash-live-preview`, voce Charon, trascrizione sempre `it-IT`
+  con vocabolario. L'HUD è la fase 2.
 
 ## Regole che non si cambiano
 
@@ -38,6 +40,9 @@ jarvis/
   policy/rules.py          ALLOWED_ACTIONS, tabella dei rischi, decide() -> deny/allow/confirm (puro)
   policy/confirmations.py  add/confirm/reject/list_pending/get; run(by) eseguita dopo l'approvazione
   policy/phrases.py        quando una frase detta vale come conferma ("confermo", senza rifiuti)
+  voice/timeline.py        quando parla Jarvis, quando iniziano e finiscono le frasi di Stefano (logica pura)
+  voice/confirm.py         regola del "confermo", azioni in attesa multiple, annullamento a voce, eco
+  voice/transcript.py      pulizia delle trascrizioni (da Mark LV, vedi NOTICE)
   ha.py        client REST di Home Assistant: stato, servizi, meteo con previsioni a 4 giorni, catalogo
   actions.py   request_action(): rules -> confirmations -> execute (ha)
   ops.py       server_op / propose_script / schedule_script via SSH (chiave JARVIS_ROOT/.ssh/id_jarvis)
@@ -48,7 +53,7 @@ jarvis/
 agent/make_installers.py   script bash dell'agente (identico al v1) + generatore installers/<host>.sh
 tools/test_llm.py          prova manuale dei servizi LLM veri (rete vera, fuori da pytest)
 tests/                     pytest; conftest blocca rete, DNS e SSH veri e usa un JARVIS_ROOT temporaneo
-docs/                      recupero-v1.md (prompt, strumenti, pezzi della voce v1), protocollo-ws.md
+docs/                      voce-struttura.md, porting-marklv.md, recupero-v1.md, protocollo-ws.md
 ```
 
 Fuori da git: `.env`, `.ssh/`, `state/`, `logs/`, `installers/`, `venv/`, `models/`, `voices/`.
