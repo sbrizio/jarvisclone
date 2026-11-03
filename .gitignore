@@ -15,3 +15,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 *.tmp
+
+# prova d'ascolto delle voci (fase 1): venv, modelli scaricati e audio fuori da git
+prova-voci/
