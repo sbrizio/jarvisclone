@@ -208,6 +208,7 @@ class LiveEngine:
 
     async def run(self) -> str:
         backoff = self.backoff_start
+        self._stop.clear()                  # lo stesso motore riparte a ogni risveglio e tiene il codice di ripresa
         while not self._stop.is_set():
             model = self.ladder.pick()
             if model is None:

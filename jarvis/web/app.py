@@ -9,7 +9,7 @@ from fastapi import FastAPI
 
 from jarvis import events, memory
 from jarvis.policy import rules
-from jarvis.web import auth, hub, routes_actions, routes_camera, routes_client
+from jarvis.web import auth, hub, routes_actions, routes_camera, routes_client, routes_voice
 
 
 class HideKey(logging.Filter):
@@ -55,6 +55,7 @@ def create_app() -> FastAPI:
     app.include_router(routes_actions.router)
     app.include_router(routes_client.router)
     app.include_router(routes_camera.router)
+    app.include_router(routes_voice.router)
     return app
 
 

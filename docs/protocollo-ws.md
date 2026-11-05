@@ -1,8 +1,7 @@
 # Protocollo tra backend e dashboard
 
 Fonte: `/opt/jarvis/backend/static/index.html`, `server.py` e `cascade.py` del v1 (tag `v1`), letti il 3/11/2026.
-L'HUD della fase 2 deve parlare questa lingua. Il v2 la implementa già tutta, tranne `/audio`, che arriva
-con la voce nella fase 1.
+L'HUD della fase 2 deve parlare questa lingua. Il v2 la implementa tutta.
 
 ## Accesso
 
@@ -59,6 +58,7 @@ Il browser non manda niente: il server ignora quello che riceve.
 | `confirm` | `ts`, `text` | serve conferma / manca un canale |
 | `denied` | `ts`, `text` | negata o rifiutata |
 | `error` | `ts`, `text` | errore |
+| `voice` | `engine`, `model`, `paused` ({modello: secondi}) | nuovo: motore in uso e pause di quota, a ogni connessione |
 
 Etichette usate dal v1 nel registro: heard=tu, say=jarvis, tool=azione, result=sistema, confirm=conferma,
 denied=negato, error=errore.
@@ -66,11 +66,14 @@ denied=negato, error=errore.
 Elemento di `items`: `{"confirm_id","entity","action","risk","expires" (epoch s),"got" (["voice"|"visual"]),
 "needs" ("one"|"both"),"detail"}`. In `detail` c'è il testo completo dello script proposto, con lo sha256.
 
-## WebSocket `/audio`: voce (fase 1, non ancora nel v2)
+## WebSocket `/audio`: voce
 
 - Browser → server:
   - audio binario PCM 16 bit mono a **16 kHz** (AudioContext a 16000, AudioWorklet);
-  - JSON `{"type":"wake"}` (pulsante "Parla ora") e `{"type":"sleep"}`.
+  - JSON `{"type":"wake"}` (pulsante "Parla ora") e `{"type":"sleep"}`;
+  - JSON `{"type":"interrupt"}` (nuovo): ferma Jarvis mentre parla;
+  - JSON `{"type":"playback_done"}` (nuovo): la coda di riproduzione del browser è vuota. Serve alla regola del
+    "confermo": la fine dell'audio di Jarvis è la più tarda tra questo segnale e la stima del server.
 - Server → browser:
   - audio binario PCM 16 bit mono a **24 kHz**, in pezzi da 24000 byte;
   - JSON:

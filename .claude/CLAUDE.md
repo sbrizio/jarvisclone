@@ -11,7 +11,8 @@ Piano e fasi: `/opt/jarvis/docs/ripartenza-v2.md`. Il v1 sta in `/opt/jarvis` (t
 
 - Fase 0 chiusa: servizio `jarvis-v2` su :8001 (`deploy/jarvis-v2.service`), non abilitato all'avvio della macchina.
 - Fase 1 in corso: piano e ordine di scrittura in `docs/voce-struttura.md`. Scritte le regole pure della voce
-  (`jarvis/voice/`), non ancora collegate al server: il server non parla.
+  e la sessione vocale (`jarvis/voice/`, WebSocket `/audio`). Manca una pagina per provarla: punto 9. Se finisce la
+  quota Live Jarvis lo dice e dorme: la riserva è il punto 10.
 - Mai fermare: `rules.NEVER_STOP` (opnsense), nel codice, vale anche se entra in hosts.yaml; si può solo leggere.
 - Le trascrizioni stanno solo in `logs/actions.log` (`TRANSCRIPT`, dopo redact), mai nei log del servizio.
 - Modello Live `gemini-3.8-live`, riserva `gemini-3.1-flash-live-preview`, voce Charon, trascrizione sempre `it-IT`
@@ -57,13 +58,15 @@ jarvis/
   voice/usage.py           state/voice_usage.jsonl: ora, modello, durata, errore (campi fissi e sagoma, mai testo né chiave)
   voice/engine.py          contratto comune dei motori e degli eventi
   voice/live.py            motore Gemini Live: ripresa, compressione, strumenti in task a parte, riconnessione
+  voice/session.py         una sessione per microfono: sveglia, sonno, audio, coda dell'eco; Gemini si collega solo da sveglio
   ha.py        client REST di Home Assistant: stato, servizi, meteo con previsioni a 4 giorni, catalogo
   actions.py   request_action(): rules -> confirmations -> execute (ha)
   ops.py       server_op / propose_script / schedule_script via SSH (chiave JARVIS_ROOT/.ssh/id_jarvis)
   llm.py       router tra servizi compatibili OpenAI, con pause (429: 10 min, 401/403/404: 6 h, altro: 5 min)
   camera.py    telecamera del browser: su richiesta, spegnimento automatico, snapshot
   web/         app.py (FastAPI, lifespan, filtro key=*** nei log), auth.py, hub.py (WebSocket, report,
-               handle_request/do_confirm/do_reject), routes_actions.py, routes_client.py (Mark LV), routes_camera.py
+               handle_request/do_confirm/do_reject), routes_actions.py, routes_client.py (Mark LV), routes_camera.py,
+               routes_voice.py (WebSocket /audio, un microfono alla volta)
 agent/make_installers.py   script bash dell'agente (identico al v1) + generatore installers/<host>.sh
 tools/test_llm.py          prova manuale dei servizi LLM veri (rete vera, fuori da pytest)
 tests/                     pytest; conftest blocca rete, DNS e SSH veri e usa un JARVIS_ROOT temporaneo
