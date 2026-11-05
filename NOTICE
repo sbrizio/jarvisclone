@@ -13,3 +13,5 @@ Uso personale, non commerciale. Ogni file adattato lo indica in testa, con le mo
 File adattati finora:
   jarvis/voice/transcript.py   da main.py (_clean_transcript, _is_repeat_chunk)
   jarvis/policy/untrusted.py   da core/outcome.py (untrusted)
+  jarvis/voice/echo.py         da core/echo.py e main.py (_pcm_level)
+  jarvis/voice/wake.py         da core/wake_word.py

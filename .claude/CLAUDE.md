@@ -45,6 +45,9 @@ jarvis/
   voice/timeline.py        quando parla Jarvis, quando iniziano e finiscono le frasi di Stefano (logica pura)
   voice/confirm.py         regola del "confermo", azioni in attesa multiple, annullamento a voce, eco
   voice/transcript.py      pulizia delle trascrizioni (da Mark LV, vedi NOTICE)
+  voice/vad.py             inizio e fine delle frasi (Silero, via openWakeWord)
+  voice/wake.py            "Hey Jarvis" in un thread, modelli da models/openwakeword (da Mark LV)
+  voice/echo.py            EchoGuard: distingue Stefano dall'eco di Jarvis (da Mark LV)
   ha.py        client REST di Home Assistant: stato, servizi, meteo con previsioni a 4 giorni, catalogo
   actions.py   request_action(): rules -> confirmations -> execute (ha)
   ops.py       server_op / propose_script / schedule_script via SSH (chiave JARVIS_ROOT/.ssh/id_jarvis)
