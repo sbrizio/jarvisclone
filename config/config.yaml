@@ -1,5 +1,5 @@
 # Configurazione di Jarvis v2. I segreti (token e chiavi) stanno solo in .env.
-# La voce si completa nella fase 1 (il blocco persona: arriva col prompt).
+# La voce si completa nella fase 1.
 
 home_assistant:
   url: http://192.168.1.10:8123   # l'indirizzo che HA mostra nella console
@@ -22,6 +22,11 @@ voice:
   live_models:                   # in ordine: si cambia solo per quota o modello non disponibile
     - gemini-3.8-live
     - gemini-3.1-flash-live-preview
+
+persona:
+  nome: Stefano                  # come Jarvis ti chiama
+  tono: calmo e sicuro, cortese, con un filo di ironia britannica
+  lunghezza: frasi brevi, una o due per risposta; di più solo se te lo chiede
 
 llm:
   max_history: 8

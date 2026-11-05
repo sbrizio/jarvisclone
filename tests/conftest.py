@@ -28,6 +28,7 @@ TEST_CONFIG = {
     "home_assistant": {"url": "http://ha.test:8123/"},
     "jarvis": {"host": "10.0.0.230", "dashboard_port": 8001, "confirm_timeout_seconds": 60},
     "voice": {"live_models": ["modello-a", "modello-b"]},
+    "persona": {"nome": "Stefano", "tono": "calmo", "lunghezza": "frasi brevi"},
     "llm": {"max_history": 8, "providers": [
         {"name": "primo", "base_url": "https://primo.test/v1", "key_env": "FAKE_KEY_A", "model": "m-a", "vision": False},
         {"name": "secondo", "base_url": "https://secondo.test/v1/", "key_env": "FAKE_KEY_B", "model": "m-b", "vision": True},

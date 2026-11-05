@@ -71,7 +71,7 @@ jarvis/voice/
   emergency.py     emergenza: faster-whisper caricato SOLO all'ingresso, comandi corti, solo letture e low, voce Piper
   tools.py         dichiarazioni degli strumenti + smistamento verso hub / ops / memoria / camera
   prompt.py        costruisce il prompt (persona, regole, strumenti, limiti, memoria, ora)
-  prompt.txt       in italiano: mai la parola "confermo"; si chiede "Procedo? Dammi la conferma."
+  prompt.txt       in italiano, senza mai la parola "confermo"; si chiede "Procedo? Dammi la conferma."
   usage.py         registro della quota in state/voice_usage.jsonl: ora, modello, durata, errore (niente chiave né testo)
   session.py       VoiceSession: un microfono alla volta, stati, scelta del motore (Live → riserva → emergenza),
                    interruzione, addormentamento dopo 120 s
@@ -156,8 +156,8 @@ Ogni punto si chiude con i suoi test verdi prima del successivo.
 17. I test 1–13 girano anche con il motore di riserva: la "trascrizione di Jarvis" è il testo dell'LLM, quella di
     Stefano arriva da Groq.
 18. Emergenza: solo letture e azioni low; ciò che chiede conferma risponde "usa la dashboard".
-19. La configurazione Live contiene `language_codes=["it-IT"]` e il vocabolario con "confermo"; il prompt contiene il
-    divieto di pronunciare la parola.
+19. La configurazione Live contiene `language_codes=["it-IT"]` e il vocabolario con "confermo". Il prompt finito e le
+    dichiarazioni degli strumenti non contengono mai la parola: Jarvis chiede "Procedo? Dammi la conferma."
 
 **Annullamento a voce**
 

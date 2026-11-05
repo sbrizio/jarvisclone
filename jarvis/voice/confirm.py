@@ -77,7 +77,7 @@ class VoiceConfirmer:
                     found.add("durante_jarvis")
                 continue
             if phrases.is_confirmation(text):
-                return True, confirmations.confirm(p["confirm_id"], "voice", self.by), ""
+                return True, {"status": "confirm", "confirm_id": p["confirm_id"]}, ""
             if phrases.is_refusal(text):
                 return True, {"status": "not_confirmed", "confirm_id": cid,
                               "detail": "Stefano ha detto di no: chiedi se vuole annullare."}, "rifiuto"
@@ -94,6 +94,9 @@ class VoiceConfirmer:
             if final or self.clock() - started >= self.late_wait:
                 break
             await self.sleep(POLL)
+        if res["status"] == "confirm":
+            # L'azione può durare (SSH fino a 60 s): in un thread, per non fermare l'audio.
+            return await asyncio.to_thread(confirmations.confirm, res["confirm_id"], "voice", self.by)
         if res["status"] in ("not_confirmed", "ambiguous"):
             p = confirmations.get(res.get("confirm_id", "")) or {}
             status = "VOICE_AMBIGUOUS" if res["status"] == "ambiguous" else "VOICE_NOT_CONFIRMED"
