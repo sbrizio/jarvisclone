@@ -16,4 +16,5 @@ File adattati finora:
   jarvis/voice/echo.py         da core/echo.py e main.py (_pcm_level)
   jarvis/voice/wake.py         da core/wake_word.py
   jarvis/voice/live_models.py  da core/gemini.py (live_model, note_live_failure, classi di errore)
+  jarvis/voice/live.py         da main.py (JarvisLive: ripresa, riconnessione, guardiano dei silenzi)
   jarvis/voice/prompt.txt      da core/prompt.txt (sezioni VOICE, UNTRUSTED CONTENT, EXECUTION)

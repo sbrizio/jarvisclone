@@ -106,7 +106,8 @@ def test_campi_dell_errore(jroot):
     usage.record("models/gemini-3.8-live", 5, "429 RESOURCE_EXHAUSTED GenerateRequestsPerDay {'retryDelay': '51832s'}")
     r = rows(jroot)[0]
     assert r["modello"] == "gemini-3.8-live"
-    assert r["errore"] == {"tipo": "quota", "codice": 429, "limite": "giorno", "attesa_s": 51832}
+    assert {k: r["errore"][k] for k in ("tipo", "codice", "limite", "attesa_s")} == \
+        {"tipo": "quota", "codice": 429, "limite": "giorno", "attesa_s": 51832}
 
 
 def test_codice_dall_eccezione(jroot):
@@ -114,7 +115,8 @@ def test_codice_dall_eccezione(jroot):
         code = 404
 
     usage.record("m", 1, ApiError("modello"))
-    assert rows(jroot)[0]["errore"] == {"tipo": "altro", "codice": 404, "limite": None, "attesa_s": None}
+    e = rows(jroot)[0]["errore"]
+    assert (e["tipo"], e["codice"], e["classe"], e["forma"]) == ("altro", 404, "ApiError", "a")
 
 
 @pytest.mark.parametrize("err", [
@@ -130,7 +132,7 @@ def test_nel_registro_mai_chiave_ne_testo(jroot, err):
     usage.record("gemini-3.8-live", 3, err)
     raw = (jroot / "state" / "voice_usage.jsonl").read_text()
     assert KEY not in raw and "AIza" not in raw
-    for word in ("Stefano", "confermo", "nodo1", "riavvio", "wss", "chiave"):
+    for word in ("Stefano", "confermo", "nodo1", "riavvio", "wss", "chiave", "quota superata"):
         assert word not in raw
 
 
@@ -153,7 +155,7 @@ def test_campo_code_con_del_testo_non_finisce_nel_registro(jroot):
 def test_ogni_valore_ha_una_forma_fissa(jroot):
     usage.record("m", 1, f"429 PerMinute {KEY}")
     e = rows(jroot)[0]["errore"]
-    assert set(e) == {"tipo", "codice", "limite", "attesa_s"}
+    assert set(e) == {"tipo", "codice", "limite", "attesa_s", "classe", "forma"}
     assert e["tipo"] in ("quota", "gone", "altro") and e["limite"] in ("giorno", "minuto", None)
     assert isinstance(e["codice"], int) or e["codice"] is None
 

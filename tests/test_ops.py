@@ -175,3 +175,42 @@ def test_hosts_reali():
     for name in ("pve", "pve2"):
         assert set(hosts[name]["ops"]) == {"status", "apt-check", "diag"}
     assert {g for g, *_ in ops.OPS.values()} == KNOWN_GROUPS
+
+
+# ---------------- mai fermare: anche se opnsense entra in hosts.yaml ----------------
+
+@pytest.fixture
+def opnsense_listed(jroot):
+    """hosts.yaml di prova con opnsense e tutte le operazioni: la regola deve valere lo stesso."""
+    import yaml
+    data = yaml.safe_load((jroot / "config" / "hosts.yaml").read_text())
+    data["hosts"]["opnsense"] = {"address": "10.0.0.1", "ops": sorted(KNOWN_GROUPS)}
+    (jroot / "config" / "hosts.yaml").write_text(yaml.safe_dump(data))
+    settings.reset()
+
+
+@pytest.mark.parametrize("op,arg", [("service-restart", "pf"), ("apt-upgrade", ""), ("apt-full-upgrade", ""),
+                                    ("run-script", "x"), ("unschedule-script", "x")])
+def test_opnsense_elencato_non_si_ferma(ssh, opnsense_listed, actions_log, op, arg):
+    assert ops.server_op("opnsense", op, arg)["status"] == "denied"
+    assert ssh.calls == [] and confirmations.list_pending() == []
+    assert actions_log()[-1].endswith(f"DENIED opnsense {op} by=regola-mai-fermare")
+
+
+def test_opnsense_niente_script(ssh, opnsense_listed):
+    assert ops.propose_script("opnsense", "x", "d", "echo")["status"] == "denied"
+    assert ops.schedule_script("opnsense", "x", 3, 5)["status"] == "denied"
+    assert ssh.calls == [] and confirmations.list_pending() == []
+
+
+def test_opnsense_si_puo_leggere(ssh, opnsense_listed):
+    assert ops.server_op("opnsense", "status")["status"] == "ok"
+    assert ops.server_op("opnsense", "diag", "errori")["status"] == "ok"
+    assert ssh.lines == ["status", "diag errori"]
+
+
+def test_servizio_o_script_con_quel_nome_negato_anche_su_altri_host(ssh):
+    assert ops.server_op("nodo1", "service-restart", "opnsense-sync")["status"] == "denied"
+    assert ops.propose_script("nodo1", "ferma-opnsense", "d", "echo")["status"] == "denied"
+    assert ops.schedule_script("nodo1", "ferma-opnsense", 3, 5)["status"] == "denied"
+    assert confirmations.list_pending() == []

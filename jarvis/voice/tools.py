@@ -4,6 +4,7 @@ Tutti i risultati escono da run(): passano da redact, e l'output dei server (log
 """
 import asyncio
 import logging
+import re
 from typing import Callable
 
 from jarvis import camera, events, ops
@@ -45,6 +46,16 @@ DECLARATIONS = [
 _SERVER_OUTPUT = {"server_operazione", "proponi_script", "pianifica_script", "conferma_vocale"}
 
 
+_PLAIN = re.compile(r"[a-z_]{1,24}|-?\d+(\.\d+)?")    # "on", "playing", "21.5": non possono contenere un ordine
+
+
+def _house_text(value):
+    """Stati di HA: quello che non è una parola o un numero (titoli dei media, testi liberi) arriva da fuori."""
+    if isinstance(value, list):
+        return [_house_text(v) for v in value]
+    return untrusted("casa", value) if isinstance(value, str) and not _PLAIN.fullmatch(value) else value
+
+
 def _scrub(value):
     if isinstance(value, str):
         return redact(value)
@@ -57,6 +68,10 @@ def _scrub(value):
 
 def safe_result(name: str, res: dict) -> dict:
     out = _scrub(res)
+    if name == "leggi_stato" and out.get("status") == "ok":
+        for key in ("state", "adesso", "previsioni"):
+            if key in out:
+                out[key] = _house_text(out[key])
     if name in _SERVER_OUTPUT and out.get("status") in ("ok", "error"):
         for key in ("state", "detail"):
             if isinstance(out.get(key), str):
@@ -65,6 +80,8 @@ def safe_result(name: str, res: dict) -> dict:
 
 
 class ToolBox:
+    declarations = DECLARATIONS
+
     def __init__(self, confirmer: VoiceConfirmer, on_sleep: Callable[[], None]) -> None:
         self.confirmer = confirmer
         self.on_sleep = on_sleep
@@ -123,6 +140,6 @@ class ToolBox:
         try:
             res = await self._dispatch(name, dict(args or {}))
         except Exception as e:
-            log.exception("strumento %s", name)
+            log.error("strumento %s: %s", name, type(e).__name__)   # mai il messaggio: può contenere segreti
             res = {"status": "error", "detail": f"{name} non riuscito: {e}"}
         return safe_result(name, res)

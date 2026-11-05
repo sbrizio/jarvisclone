@@ -67,3 +67,24 @@ def test_config_reale_valida():
     assert table["button.pve_riavvia"] == "high"
     for eid in table:
         assert eid.split(".")[0] in rules.ALLOWED_ACTIONS, f"{eid}: tipo senza azioni consentite"
+
+
+# ---------------- mai fermare ----------------
+
+@pytest.mark.parametrize("name", ["opnsense", "OPNsense", "opn-sense", "button.opnsense_reboot", "switch.OPN_sense"])
+def test_elenco_mai_fermare(name):
+    assert rules.never_stop(name)
+
+
+def test_altri_nomi_non_toccati():
+    assert not rules.never_stop("nodo1", "ncpa", "button.pve_riavvia")
+
+
+@pytest.mark.parametrize("entity,action", [("button.opnsense_reboot", "press"), ("switch.opnsense_power", "turn_off"),
+                                           ("switch.opnsense_power", "turn_on")])
+def test_entita_mai_fermare_negata_anche_se_elencata_low(entity, action):
+    assert rules.decide(entity, action, {entity: "low"}) == "deny"
+
+
+def test_entita_mai_fermare_si_puo_leggere():
+    assert rules.decide("switch.opnsense_power", "read", {"switch.opnsense_power": "high"}) == "allow"

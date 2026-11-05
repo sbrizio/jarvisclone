@@ -7,6 +7,7 @@ import threading
 import time
 
 from jarvis import settings
+from jarvis.policy.redact import redact
 
 _lock = threading.Lock()
 _SPACE = re.compile(r"\s+")
@@ -15,6 +16,11 @@ _SPACE = re.compile(r"\s+")
 def _field(value) -> str:
     """Un campo = una parola: niente spazi né a capo, così una riga non può fingersi un'altra."""
     return _SPACE.sub("_", str(value).strip()) or "-"
+
+
+def transcript(who: str, text: str) -> None:
+    """Le trascrizioni stanno solo qui, senza segreti: mai nei log del servizio."""
+    log(who, redact(text)[:500], "voce", "TRANSCRIPT")
 
 
 def log(entity, action, by, status) -> None:

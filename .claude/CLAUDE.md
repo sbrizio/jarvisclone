@@ -12,6 +12,8 @@ Piano e fasi: `/opt/jarvis/docs/ripartenza-v2.md`. Il v1 sta in `/opt/jarvis` (t
 - Fase 0 chiusa: servizio `jarvis-v2` su :8001 (`deploy/jarvis-v2.service`), non abilitato all'avvio della macchina.
 - Fase 1 in corso: piano e ordine di scrittura in `docs/voce-struttura.md`. Scritte le regole pure della voce
   (`jarvis/voice/`), non ancora collegate al server: il server non parla.
+- Mai fermare: `rules.NEVER_STOP` (opnsense), nel codice, vale anche se entra in hosts.yaml; si può solo leggere.
+- Le trascrizioni stanno solo in `logs/actions.log` (`TRANSCRIPT`, dopo redact), mai nei log del servizio.
 - Modello Live `gemini-3.8-live`, riserva `gemini-3.1-flash-live-preview`, voce Charon, trascrizione sempre `it-IT`
   con vocabolario. L'HUD è la fase 2.
 
@@ -52,7 +54,9 @@ jarvis/
                            ogni risultato passa da redact, l'output dei server anche da untrusted
   voice/prompt.py, prompt.txt  prompt di sistema: non contiene mai la parola che spetta solo a Stefano
   voice/live_models.py     scala dei modelli Live e pause: si cambia solo per quota o modello non disponibile
-  voice/usage.py           state/voice_usage.jsonl: ora, modello, durata, errore (solo campi fissi, mai testo né chiave)
+  voice/usage.py           state/voice_usage.jsonl: ora, modello, durata, errore (campi fissi e sagoma, mai testo né chiave)
+  voice/engine.py          contratto comune dei motori e degli eventi
+  voice/live.py            motore Gemini Live: ripresa, compressione, strumenti in task a parte, riconnessione
   ha.py        client REST di Home Assistant: stato, servizi, meteo con previsioni a 4 giorni, catalogo
   actions.py   request_action(): rules -> confirmations -> execute (ha)
   ops.py       server_op / propose_script / schedule_script via SSH (chiave JARVIS_ROOT/.ssh/id_jarvis)

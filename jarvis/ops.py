@@ -9,7 +9,7 @@ import subprocess
 import threading
 
 from jarvis import audit, events, settings
-from jarvis.policy import confirmations
+from jarvis.policy import confirmations, rules
 
 NAME_RE = re.compile(r"^[a-z0-9_-]{1,40}$")
 SERVICE_RE = re.compile(r"^[a-zA-Z0-9@._-]{1,60}$")
@@ -48,6 +48,14 @@ def _allowed(host: str, group: str) -> bool:
 
 def _denied(host, op):
     return {"status": "denied", "entity": host, "action": op}
+
+
+def _never_stop(host, op, *names):
+    """Su queste macchine si legge soltanto. Da chiamare prima di ogni operazione che cambia qualcosa."""
+    if not rules.never_stop(host, *names):
+        return None
+    audit.log(host, op, "regola-mai-fermare", "DENIED")
+    return _denied(host, op)
 
 
 def _error(host, op, detail):
@@ -100,6 +108,9 @@ def server_op(host: str, op: str, arg: str = "", detail: str = "", by: str = "vo
     group, risk, timeout, background = OPS[op]
     if not _allowed(host, group):
         return _denied(host, op)
+    blocked = None if risk == "low" else _never_stop(host, op, arg, detail)
+    if blocked:
+        return blocked
 
     line, label = op, f"{host}: {op}"
     if op == "diag":
@@ -131,6 +142,9 @@ def server_op(host: str, op: str, arg: str = "", detail: str = "", by: str = "vo
 def propose_script(host: str, name: str, description: str, content: str, by: str = "voce") -> dict:
     if not _allowed(host, "script"):
         return _denied(host, "install-script")
+    blocked = _never_stop(host, "install-script", name)
+    if blocked:
+        return blocked
     if not NAME_RE.match(name or ""):
         return _error(host, "install-script", "nome non valido: solo minuscole, numeri, - e _")
     content = (content or "").replace("\r\n", "\n")
@@ -157,6 +171,9 @@ def propose_script(host: str, name: str, description: str, content: str, by: str
 def schedule_script(host: str, name: str, hour, minute, by: str = "voce") -> dict:
     if not _allowed(host, "script"):
         return _denied(host, "schedule-script")
+    blocked = _never_stop(host, "schedule-script", name)
+    if blocked:
+        return blocked
     try:
         hour, minute = int(hour), int(minute)
     except (TypeError, ValueError):
