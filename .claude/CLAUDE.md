@@ -48,6 +48,8 @@ jarvis/
   voice/vad.py             inizio e fine delle frasi (Silero, via openWakeWord)
   voice/wake.py            "Hey Jarvis" in un thread, modelli da models/openwakeword (da Mark LV)
   voice/echo.py            EchoGuard: distingue Stefano dall'eco di Jarvis (da Mark LV)
+  voice/live_models.py     scala dei modelli Live e pause: si cambia solo per quota o modello non disponibile
+  voice/usage.py           state/voice_usage.jsonl: ora, modello, durata, errore (solo campi fissi, mai testo né chiave)
   ha.py        client REST di Home Assistant: stato, servizi, meteo con previsioni a 4 giorni, catalogo
   actions.py   request_action(): rules -> confirmations -> execute (ha)
   ops.py       server_op / propose_script / schedule_script via SSH (chiave JARVIS_ROOT/.ssh/id_jarvis)

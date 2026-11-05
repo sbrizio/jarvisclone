@@ -1,0 +1,41 @@
+"""Registro della quota Live: state/voice_usage.jsonl, una riga per sessione.
+
+Solo ora, modello, durata ed errore. Il messaggio di un'eccezione può contenere la chiave o ciò che è stato detto,
+quindi non si salva MAI: dell'errore restano solo campi fissi, ricavati dal codice.
+"""
+import json
+import logging
+import re
+import time
+
+from jarvis import settings
+from jarvis.voice.live_models import kind_of, retry_seconds
+
+log = logging.getLogger("jarvis.usage")
+_MODEL = re.compile(r"[a-z0-9][a-z0-9.-]{0,79}")
+_CODE = re.compile(r"\b(400|401|403|404|429|500|503|504|1007|1008|1011)\b")
+
+
+def error_fields(err) -> dict:
+    text = str(err)
+    code = getattr(err, "code", None)
+    m = _CODE.search(text)
+    return {"tipo": kind_of(err) or "altro",
+            "codice": code if isinstance(code, int) else int(m.group(1)) if m else None,
+            "limite": "giorno" if "PerDay" in text else "minuto" if "PerMinute" in text else None,
+            "attesa_s": retry_seconds(err)}
+
+
+def record(model: str, duration_s: float, err=None) -> None:
+    """Una sessione finita. Un errore su questo registro non deve mai fermare la voce."""
+    name = str(model).removeprefix("models/")
+    row = {"ora": time.strftime("%Y-%m-%dT%H:%M:%S"),
+           "modello": name if _MODEL.fullmatch(name) else "sconosciuto",
+           "durata_s": round(float(duration_s), 1),
+           "errore": None if err is None else error_fields(err)}
+    path = settings.get().state_dir / "voice_usage.jsonl"
+    try:
+        with open(path, "a") as f:
+            f.write(json.dumps(row) + "\n")
+    except OSError as e:
+        log.error("registro della quota: %s", e)

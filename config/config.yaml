@@ -1,5 +1,5 @@
 # Configurazione di Jarvis v2. I segreti (token e chiavi) stanno solo in .env.
-# Le sezioni voice: e persona: arrivano nella fase 1.
+# La voce si completa nella fase 1 (il blocco persona: arriva col prompt).
 
 home_assistant:
   url: http://192.168.1.10:8123   # l'indirizzo che HA mostra nella console
@@ -17,6 +17,11 @@ jarvis:
   host: 192.168.1.230                    # IP della VM jarvis: è anche la provenienza ammessa dagli agenti (from=)
   dashboard_port: 8001                   # il v2 passa alla 8000 nella fase 2, quando il v1 va in archivio
   confirm_timeout_seconds: 60
+
+voice:
+  live_models:                   # in ordine: si cambia solo per quota o modello non disponibile
+    - gemini-3.8-live
+    - gemini-3.1-flash-live-preview
 
 llm:
   max_history: 8
