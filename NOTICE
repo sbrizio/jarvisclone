@@ -12,3 +12,4 @@ Parti di questo progetto sono adattate da:
 Uso personale, non commerciale. Ogni file adattato lo indica in testa, con le modifiche fatte.
 File adattati finora:
   jarvis/voice/transcript.py   da main.py (_clean_transcript, _is_repeat_chunk)
+  jarvis/policy/untrusted.py   da core/outcome.py (untrusted)

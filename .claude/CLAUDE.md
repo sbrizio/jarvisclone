@@ -40,6 +40,8 @@ jarvis/
   policy/rules.py          ALLOWED_ACTIONS, tabella dei rischi, decide() -> deny/allow/confirm (puro)
   policy/confirmations.py  add/confirm/reject/list_pending/get; run(by) eseguita dopo l'approvazione
   policy/phrases.py        quando una frase detta vale come conferma ("confermo", senza rifiuti)
+  policy/redact.py         toglie password, token e chiavi dal testo prima che esca dalla VM
+  policy/untrusted.py      marca come dato il testo arrivato da fuori (da Mark LV, vedi NOTICE)
   voice/timeline.py        quando parla Jarvis, quando iniziano e finiscono le frasi di Stefano (logica pura)
   voice/confirm.py         regola del "confermo", azioni in attesa multiple, annullamento a voce, eco
   voice/transcript.py      pulizia delle trascrizioni (da Mark LV, vedi NOTICE)
