@@ -7,7 +7,7 @@ import asyncio
 
 import pytest
 
-from jarvis.policy import confirmations
+from jarvis.policy import confirmations, phrases
 from jarvis.voice.confirm import VoiceConfirmer
 from jarvis.voice.timeline import Timeline
 
@@ -441,3 +441,9 @@ def test_07_trascrizione_arrivata_troppo_dopo_la_frase_non_conferma(scene):
     scene.tl.user_text("confermo")                              # testo senza frase: inizio sconosciuto
     assert scene.confirm(cid)["status"] == "not_confirmed"
     assert scene.runs[cid].calls == []
+
+
+def test_parola_simile_e_parola_giusta_insieme():
+    assert phrases.is_near_miss("confermato") is True
+    assert phrases.is_near_miss("confermo, confermato") is False
+    assert phrases.is_near_miss("ciao") is False

@@ -129,3 +129,12 @@ def test_registro_con_chi_ha_chiesto_e_chi_ha_confermato(actions_log):
 def test_registro_non_si_lascia_spezzare(actions_log):
     confirmations.add("finta\n2026-01-01 00:00:00 CONFIRMED x", "y", "high", "voce\nby=altro", Runner())
     assert len(actions_log()) == 1
+
+
+def test_rifiuto_cambia_l_elenco(monkeypatch):
+    """La conferma a voce vale solo per frasi successive: un annullamento deve spostare questo istante."""
+    cid = confirmations.add("switch.media", "turn_on", "medium", "voce", lambda by: {})["confirm_id"]
+    before = confirmations.last_change()
+    monkeypatch.setattr(confirmations.time, "time", lambda: before + 5)
+    confirmations.reject(cid, "voce")
+    assert confirmations.last_change() == before + 5

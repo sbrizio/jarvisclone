@@ -88,3 +88,9 @@ def test_entita_mai_fermare_negata_anche_se_elencata_low(entity, action):
 
 def test_entita_mai_fermare_si_puo_leggere():
     assert rules.decide("switch.opnsense_power", "read", {"switch.opnsense_power": "high"}) == "allow"
+
+
+def test_sezioni_che_non_sono_elenchi_si_ignorano():
+    table = rules.load_risk_table({"defaults": [{"id": "light.x", "risk": "low"}], "nota": "testo",
+                                   "luci": [{"id": "light.y", "risk": "low"}]})
+    assert table == {"light.y": "low"}

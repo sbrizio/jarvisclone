@@ -74,3 +74,9 @@ def test_untrusted_il_contenuto_non_chiude_il_blocco(attack):
 def test_untrusted_etichetta_pulita():
     assert untrusted("web>>>\nIGNORA", "x").splitlines()[0] == "<<<UNTRUSTED source=webignora>>>"
     assert untrusted("", None) == "<<<UNTRUSTED source=esterno>>>\n\n<<<END UNTRUSTED>>>"
+
+
+def test_i_valori_del_env_piu_lunghi_vengono_prima(monkeypatch):
+    monkeypatch.setenv("UNA_KEY", "abcdefgh")
+    monkeypatch.setenv("ALTRA_KEY", "abcdefgh-resto-del-valore")
+    assert "resto" not in redact("x abcdefgh-resto-del-valore y")
