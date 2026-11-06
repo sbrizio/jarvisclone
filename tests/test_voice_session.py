@@ -9,6 +9,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from jarvis import events
 from jarvis.policy import confirmations
+from jarvis.voice.fallback import ReserveEngine
 from jarvis.voice.live import LiveEngine
 from jarvis.voice.live_models import LiveLadder
 from jarvis.voice.session import VoiceSession
@@ -76,8 +77,13 @@ class Rig:
         def make_vad():
             return SpeechDetector("", prob=lambda f: 1.0 if np.abs(f).max() > 1000 else 0.0)
 
+        def make_reserve(s):
+            return ReserveEngine(tools=s.tools, timeline=s.timeline, confirmer=s.confirmer, sink=s.on_engine,
+                                 stt=lambda pcm: "ciao", chat=lambda *a: ("x", {"content": "Buonasera."}, {}),
+                                 tts=lambda text: bytes(2400))
+
         self.s = VoiceSession(self.ws, make_engine=make_engine, make_vad=make_vad, make_wake=make_wake,
-                              sleep_after=sleep_after, tick=0.01)
+                              make_reserve=make_reserve, sleep_after=sleep_after, tick=0.01)
         self.bus = []
 
         async def on_bus(m):
@@ -226,13 +232,41 @@ def test_comando_dormi_dal_browser():
     assert scene(fn, FakeSession()).states() == [False, True, False]
 
 
-def test_quota_finita_lo_dice_e_dorme():
+def test_quota_finita_passa_alla_riserva_e_lo_dice_una_volta():
+    async def fn(rig):
+        rig.ws.ctl('{"type":"wake"}')
+        await until(lambda: any(m.get("engine") == "riserva" for m in rig.bus))
+        await until(lambda: rig.ws.bytes)
+        assert rig.s.engine is rig.s.reserve and rig.s.awake
+
+    rig = scene(fn, RuntimeError("429"), RuntimeError("429"))
+    assert sum("riserva" in m.get("text", "") for m in rig.bus if m.get("type") == "say") == 1
+
+
+def test_finita_la_pausa_torna_a_live_senza_interrompere():
+    s = FakeSession()
+
+    async def fn(rig):
+        rig.ws.ctl('{"type":"wake"}')
+        await until(lambda: rig.s.engine is rig.s.reserve and rig.s.connected)
+        rig.s.live.ladder._until.clear()         # la pausa di quota è finita
+        rig.s.vad.speaking = True                # Stefano sta parlando: si aspetta
+        await asyncio.sleep(0.5)
+        assert rig.s.engine is rig.s.reserve
+        rig.s.vad.speaking = False
+        await until(lambda: rig.s.engine is rig.s.live and rig.s.connected, timeout=5)
+
+    rig = scene(fn, RuntimeError("429"), RuntimeError("429"), s)
+    assert [m["engine"] for m in rig.bus if m.get("type") == "voice"] == ["riserva", "live"]
+
+
+def test_chiave_sbagliata_lo_dice_e_dorme():
     async def fn(rig):
         rig.ws.ctl('{"type":"wake"}')
         await until(lambda: rig.states() == [False, True, False])
 
-    rig = scene(fn, RuntimeError("429"), RuntimeError("429"))
-    assert any("Quota finita" in m.get("text", "") for m in rig.bus)
+    rig = scene(fn, RuntimeError("API key not valid"))
+    assert any("Chiave Gemini" in m.get("text", "") for m in rig.bus)
 
 
 def test_wake_word_non_disponibile_resta_il_pulsante():
@@ -496,3 +530,39 @@ def test_errore_nella_sessione_libera_il_microfono(monkeypatch, client):
     with client.websocket_connect(f"/audio?key={DASHBOARD_KEY}"):
         pass
     assert routes_voice._busy["on"] is False
+
+
+# ---------------- pagina di prova ----------------
+
+def test_voce_senza_chiave_401(client):
+    assert client.get("/voce").status_code == 401
+    assert client.get("/voce?key=sbagliata").status_code == 401
+
+
+def test_voce_con_chiave(client):
+    r = client.get(f"/voce?key={DASHBOARD_KEY}")
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
+    assert DASHBOARD_KEY not in r.text            # la pagina non porta la chiave con sé
+
+
+def test_voce_contenuti_essenziali(client):
+    html = client.get(f"/voce?key={DASHBOARD_KEY}").text
+    for needed in ("echoCancellation: true", "playback_done", "/audio?key=", "'interrupt'", "history.replaceState"):
+        assert needed in html
+    assert "innerHTML" not in html                # il testo delle trascrizioni non deve diventare codice
+
+
+def test_la_riserva_sente_dal_microfono_alla_frase():
+    async def fn(rig):
+        rig.ws.ctl('{"type":"wake"}')
+        await until(lambda: rig.s.engine is rig.s.reserve and rig.ws.bytes)
+        await until(lambda: not rig.s.timeline.jarvis_speaking() and rig.s.reserve.idle)
+        await asyncio.sleep(0.3)                 # fuori dalla coda dell'eco
+        speak(rig)
+        for _ in range(6):
+            await asyncio.sleep(0.15)            # in tempo reale: il rilevatore misura il silenzio dagli arrivi
+            rig.ws.mic(QUIET)
+        await until(lambda: any(m.get("type") == "heard" for m in rig.bus))
+
+    rig = scene(fn, RuntimeError("429"), RuntimeError("429"))
+    assert [m["text"] for m in rig.bus if m.get("type") == "heard"] == ["ciao"]

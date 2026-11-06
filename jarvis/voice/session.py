@@ -11,13 +11,14 @@ import time
 
 import numpy as np
 
-from jarvis import events, settings
+from jarvis import audit, events, settings
 from jarvis.policy import confirmations
 from jarvis.policy.redact import redact
 from jarvis.policy.untrusted import untrusted
 from jarvis.voice.confirm import VoiceConfirmer
 from jarvis.voice.echo import EchoGuard, pcm_level
 from jarvis.voice.engine import Event
+from jarvis.voice.fallback import ReserveEngine
 from jarvis.voice.live import LiveEngine
 from jarvis.voice.live_models import LiveLadder
 from jarvis.voice.timeline import Timeline
@@ -45,16 +46,21 @@ def default_engine(s: "VoiceSession") -> LiveEngine:
     return LiveEngine(ladder=LiveLadder(), tools=s.tools, timeline=s.timeline, confirmer=s.confirmer, sink=s.on_engine)
 
 
+def default_reserve(s: "VoiceSession") -> ReserveEngine:
+    return ReserveEngine(tools=s.tools, timeline=s.timeline, confirmer=s.confirmer, sink=s.on_engine)
+
+
 class VoiceSession:
     def __init__(self, ws, make_engine=default_engine, make_vad=default_vad, make_wake=default_wake,
-                 sleep_after: float = SLEEP_AFTER, tick: float = 1.0) -> None:
+                 make_reserve=default_reserve, sleep_after: float = SLEEP_AFTER, tick: float = 1.0) -> None:
         self.ws = ws
         self.timeline = Timeline()
         self.confirmer = VoiceConfirmer(self.timeline)
         self.tools = ToolBox(self.confirmer, on_sleep=self._sleep_soon)
         self.echo = EchoGuard()
         self.make_vad, self.make_wake = make_vad, make_wake
-        self.engine = make_engine(self)
+        self.live = self.engine = make_engine(self)
+        self.reserve = make_reserve(self)
         self.sleep_after, self.tick = sleep_after, tick
         self.awake = False
         self.connected = False
@@ -62,6 +68,7 @@ class VoiceSession:
         self._talk: asyncio.Task | None = None
         self._buffer = bytearray()
         self._play_at = 0.0
+        self._phrase_end: float | None = None      # fine dell'ultima frase, finché non arriva il primo audio
 
     async def _send(self, msg: dict) -> None:
         try:
@@ -85,12 +92,31 @@ class VoiceSession:
     async def _converse(self) -> None:
         if not self.awake:      # a dormire o scollegato prima di partire: il motore resterebbe su Gemini senza nessuno
             return
-        reason = await self.engine.run()
+        while self.awake:
+            self.engine = self.live
+            reason = await self.live.run()
+            self.connected = False
+            if reason == "stop":
+                return
+            if reason != "quota":
+                await events.publish(events.ev("error", "Chiave Gemini non valida: torno a dormire"))
+                await self.sleep()
+                return
+            await self._on_reserve()
+
+    def _live_is_back(self) -> bool:
+        return (self.live.ladder.pick() is not None and self.reserve.idle and not self.vad.speaking
+                and not self.timeline.jarvis_speaking())
+
+    async def _on_reserve(self) -> None:
+        """Quota Live finita: riserva, e ritorno a Live appena torna, mai a metà di una frase."""
+        self.engine = self.reserve
+        run = asyncio.create_task(self.reserve.run())
+        while self.awake and not run.done() and not self._live_is_back():
+            await asyncio.sleep(self.tick)
+        self.reserve.stop()
+        await run
         self.connected = False
-        if reason != "stop" and self.awake:
-            text = ("Quota finita su tutti i modelli" if reason == "quota" else "Chiave Gemini non valida")
-            await events.publish(events.ev("error", f"{text}: torno a dormire"))
-            await self.sleep()
 
     async def sleep(self) -> None:
         if not self.awake:
@@ -135,6 +161,8 @@ class VoiceSession:
         for kind, t in self.vad.feed(pcm, now):
             self.last_voice = now
             (self.timeline.speech_start if kind == "start" else self.timeline.speech_end)(at=t)
+            self._phrase_end = t if kind == "end" else None
+            self.engine.speech(kind)
         if self.vad.speaking:
             self.last_voice = now
         if not self.connected:
@@ -147,6 +175,9 @@ class VoiceSession:
 
     async def on_engine(self, e: Event) -> None:
         if e.kind == "audio":
+            if self._phrase_end is not None:
+                audit.timing("primo_audio", time.time() - self._phrase_end)
+                self._phrase_end = None
             samples = np.frombuffer(e.data, dtype=np.int16)
             # L'audio arriva più in fretta di quanto suona: per l'eco conta quando suonerà davvero.
             self._play_at = max(self._play_at, time.time()) + samples.size / OUT_RATE
@@ -161,8 +192,11 @@ class VoiceSession:
             await self._send({"type": "interrupted"})
         elif e.kind == "connected":
             self.connected = True
-            await events.publish({"type": "voice", "engine": "live", "model": e.data["model"],
-                                  "paused": self.engine.ladder.paused()})
+            model = e.data["model"]
+            if model != "riserva":
+                self.reserve.announced = False      # la prossima volta che Live finisce va detto di nuovo
+            await events.publish({"type": "voice", "engine": "riserva" if model == "riserva" else "live",
+                                  "model": model, "paused": self.live.ladder.paused()})
             await events.publish(events.ev("result", "Ti ascolto"))
             pending, self._buffer = bytes(self._buffer), bytearray()
             if pending:

@@ -91,6 +91,9 @@ class LiveEngine:
                                                     turn_complete=True)
             self._arm()
 
+    def speech(self, kind: str) -> None:
+        pass                                # la fine del turno la decide il server
+
     def interrupt(self) -> None:
         if self.timeline.jarvis_speaking():
             self._discard = True
@@ -217,6 +220,7 @@ class LiveEngine:
             try:
                 async with self.connect(model, self.config()) as s:
                     self._session, self._deadline = s, None
+                    audit.timing("live_calda" if resumed else "live_fredda", time.monotonic() - started)
                     await self.sink(Event("connected", {"model": model, "resumed": resumed}))
                     backoff = self.backoff_start
                     await self._serve(s)

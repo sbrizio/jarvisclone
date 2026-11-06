@@ -5,7 +5,9 @@ import time
 from pathlib import Path
 
 from jarvis import ops, settings
+from jarvis.brain import memory
 from jarvis.policy import rules
+from jarvis.policy.untrusted import untrusted
 
 GIORNI = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"]
 
@@ -21,7 +23,8 @@ def _entities() -> str:
 def build() -> str:
     p = settings.get().config["persona"]
     now = time.localtime()
-    values = {"nome": p["nome"], "tono": p["tono"], "lunghezza": p["lunghezza"],
+    notes = memory.index()
+    values = {"memoria": untrusted("note", notes) if notes else "Nessuna nota.", "nome": p["nome"], "tono": p["tono"], "lunghezza": p["lunghezza"],
               "ora": f"{GIORNI[now.tm_wday]} {time.strftime('%d/%m/%Y %H:%M', now)}",
               "server": ops.describe_hosts(), "entita": _entities()}
     text = (Path(__file__).parent / "prompt.txt").read_text()

@@ -5,9 +5,11 @@ Tutti i risultati escono da run(): passano da redact, e l'output dei server (log
 import asyncio
 import logging
 import re
+import time
 from typing import Callable
 
-from jarvis import camera, events, ops
+from jarvis import audit, camera, events, ops
+from jarvis.brain import memory, web_search
 from jarvis.policy.redact import redact
 from jarvis.policy.untrusted import untrusted
 from jarvis.voice.confirm import VoiceConfirmer
@@ -40,6 +42,10 @@ DECLARATIONS = [
     _decl("telecamera", "Telecamera, solo se richiesta. azione: accendi, spegni, guarda (ricevi un'immagine).",
           ["azione"], azione=_S, domanda=_S),
     _decl("dormi", "Torna ad aspettare 'Hey Jarvis'.", []),
+    _decl("ricorda", "Salva un fatto utile. categoria: casa, lab, problemi, preferenze, note. Mai segreti.",
+          ["categoria", "titolo", "testo"], categoria=_S, titolo=_S, testo=_S),
+    _decl("cerca_memoria", "Cerca nelle note. Vuoto: le più recenti.", [], query=_S),
+    _decl("cerca_web", "Cerca sul web notizie o informazioni aggiornate.", ["query"], query=_S),
 ]
 
 # Strumenti il cui risultato può contenere output dei server.
@@ -68,6 +74,10 @@ def _scrub(value):
 
 def safe_result(name: str, res: dict) -> dict:
     out = _scrub(res)
+    if name in ("cerca_web", "cerca_memoria") and out.get("status") == "ok":
+        source = "web" if name == "cerca_web" else "note"
+        value = out["state"]
+        out["state"] = [untrusted(source, v) for v in value] if isinstance(value, list) else untrusted(source, value)
     if name == "leggi_stato" and out.get("status") == "ok":
         for key in ("state", "adesso", "previsioni"):
             if key in out:
@@ -130,6 +140,12 @@ class ToolBox:
             return res
         if name == "telecamera":
             return await self._camera(str(a.get("azione", "")).lower().strip(), str(a.get("domanda", "")))
+        if name == "ricorda":
+            return await asyncio.to_thread(memory.remember, a.get("categoria", ""), a.get("titolo", ""), a.get("testo", ""))
+        if name == "cerca_memoria":
+            return await asyncio.to_thread(memory.search, a.get("query", ""))
+        if name == "cerca_web":
+            return await asyncio.to_thread(web_search.search, redact(str(a.get("query", "")))[:200])
         if name == "dormi":
             self.on_sleep()
             return {"status": "ok"}
@@ -137,9 +153,11 @@ class ToolBox:
 
     async def run(self, name: str, args: dict | None) -> dict:
         """Il modello chiama uno strumento. Un errore qui non deve mai chiudere la sessione vocale."""
+        started = time.monotonic()
         try:
             res = await self._dispatch(name, dict(args or {}))
         except Exception as e:
             log.error("strumento %s: %s", name, type(e).__name__)   # mai il messaggio: può contenere segreti
             res = {"status": "error", "detail": f"{name} non riuscito: {e}"}
+        audit.timing(f"strumento_{str(name)[:30]}", time.monotonic() - started)
         return safe_result(name, res)

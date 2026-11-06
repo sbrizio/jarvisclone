@@ -23,6 +23,11 @@ def transcript(who: str, text: str) -> None:
     log(who, redact(text)[:500], "voce", "TRANSCRIPT")
 
 
+def timing(what: str, seconds: float) -> None:
+    """Un tempo misurato: mai testo né audio, solo il nome della fase e la durata."""
+    log("tempo", f"{what}={seconds:.3f}s", "sistema", "TIMING")
+
+
 def log(entity, action, by, status) -> None:
     path = settings.get().actions_log
     line = (f"{time.strftime('%Y-%m-%d %H:%M:%S')} {_field(status)} {_field(entity)} "

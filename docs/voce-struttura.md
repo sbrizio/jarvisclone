@@ -96,6 +96,12 @@ NOTICE                         credito a Mark LV di FatihMakes, CC BY-NC 4.0
 - `models/openwakeword/`: copiati dal venv del v1, compreso `silero_vad.onnx`;
 - `voices/it_IT-paola-medium.onnx`.
 
+## Differenze rispetto al piano
+
+- `cerca_web` usa solo DuckDuckGo: niente grounding Gemini, per non consumare la quota testo.
+- Riserva ed emergenza non sono modalità: a ogni turno si usa la strada migliore (Groq, poi Whisper; `llm.py`, poi i comandi).
+- Non scritti perché nessuno li usa: messaggio `hello`, `level` e `phase` (arrivano con l'HUD), `/api/voice/status`.
+
 ## Ordine di scrittura
 
 Ogni punto si chiude con i suoi test verdi prima del successivo.

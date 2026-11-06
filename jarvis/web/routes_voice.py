@@ -1,7 +1,9 @@
 """WebSocket /audio: la voce. Un microfono alla volta, con DASHBOARD_KEY come la dashboard."""
 import logging
+from pathlib import Path
 
 from fastapi import APIRouter, WebSocket
+from fastapi.responses import FileResponse
 
 from jarvis import events
 from jarvis.voice.session import VoiceSession
@@ -10,6 +12,13 @@ from jarvis.web import auth
 router = APIRouter()
 log = logging.getLogger("jarvis.voice")
 _busy = {"on": False}
+
+
+@router.get("/voce")
+async def voce(key: str | None = None):
+    """Pagina minima di prova: microfono e casse. L'HUD è la fase 2."""
+    auth.require_dashboard(key)
+    return FileResponse(Path(__file__).parent / "static" / "voce.html", headers={"Cache-Control": "no-store"})
 
 
 def make_session(ws: WebSocket) -> VoiceSession:

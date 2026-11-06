@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Jarvis, prova voce</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0 auto; max-width: 720px; padding: 16px; background: #0b0f14; color: #d7e3ee; font: 16px/1.45 system-ui, sans-serif; }
+  h1 { font-size: 20px; }
+  button { font: inherit; padding: 8px 14px; margin: 0 8px 8px 0; border-radius: 6px; border: 1px solid #35506a; background: #16222e; color: inherit; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible { outline: 2px solid #5cc8ff; outline-offset: 2px; }
+  #stato { padding: 8px 0; font-weight: 600; }
+  #attese div { padding: 8px; margin-bottom: 8px; border: 1px solid #7a5b1e; border-radius: 6px; }
+  #log { margin: 12px 0 0; padding: 0; list-style: none; }
+  #log li { padding: 4px 0; border-top: 1px solid #1d2a36; overflow-wrap: anywhere; }
+  .ts { color: #7f93a6; margin-right: 8px; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Jarvis, prova voce</h1>
+<p>Pagina di prova: solo microfono e casse. L'HUD è la fase 2.</p>
+<button id="mic">Attiva microfono</button>
+<button id="parla" disabled>Parla ora</button>
+<button id="zitto" disabled>Zitto</button>
+<button id="dormi" disabled>Dormi</button>
+<div id="stato" role="status">Microfono spento</div>
+<div id="attese"></div>
+<ul id="log" aria-live="polite"></ul>
+<script>
+const KEY = new URLSearchParams(location.search).get('key') || '';
+history.replaceState(null, '', '/voce');   // la chiave non resta nell'indirizzo
+const $ = id => document.getElementById(id);
+const wsBase = () => (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
+const LABEL = {heard: 'tu', say: 'jarvis', tool: 'azione', result: 'sistema', confirm: 'conferma', denied: 'negato', error: 'errore'};
+const WORKLET = `class Mic extends AudioWorkletProcessor {
+  process(inputs) { const c = inputs[0][0]; if (c) this.port.postMessage(c.slice()); return true; }
+}
+registerProcessor('mic', Mic);`;
+
+function addLog(kind, text) {
+  const li = document.createElement('li');
+  const ts = document.createElement('span');
+  ts.className = 'ts';
+  ts.textContent = new Date().toLocaleTimeString() + ' ' + (LABEL[kind] || kind);
+  li.append(ts, document.createTextNode(text));
+  $('log').prepend(li);
+}
+function setState(text) { $('stato').textContent = text; }
+
+async function decide(path, id) {
+  const r = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Jarvis-Key': KEY},
+                               body: JSON.stringify({confirm_id: id})});
+  if (!r.ok) addLog('error', 'Risposta del server: ' + r.status);
+}
+function setPending(items) {
+  const box = $('attese');
+  box.replaceChildren();
+  for (const p of items) {
+    const d = document.createElement('div');
+    const t = document.createElement('p');
+    t.textContent = `${p.entity} · ${p.action} · rischio ${p.risk}` + (p.got.length ? ` · già: ${p.got.join(', ')}` : '');
+    const ok = document.createElement('button');
+    ok.textContent = 'Approva';
+    ok.onclick = () => decide('/api/confirm', p.confirm_id);
+    const no = document.createElement('button');
+    no.textContent = 'Rifiuta';
+    no.onclick = () => decide('/api/reject', p.confirm_id);
+    d.append(t, ok, no);
+    box.append(d);
+  }
+}
+function events() {
+  const ws = new WebSocket(wsBase() + '/ws?key=' + encodeURIComponent(KEY));
+  ws.onmessage = m => {
+    const e = JSON.parse(m.data);
+    if (e.type === 'hello' || e.type === 'pending') setPending(e.items);
+    else if (e.type === 'voice') addLog('result', `Motore: ${e.engine} (${e.model})`);
+    else if (e.text) addLog(e.type, e.text);
+  };
+  ws.onclose = e => { if (e.code === 1008) addLog('error', 'Chiave rifiutata'); else setTimeout(events, 3000); };
+}
+
+let audio = null;
+function send(type) { if (audio && audio.ws.readyState === 1) audio.ws.send(JSON.stringify({type})); }
+function controls(on) { for (const id of ['parla', 'zitto', 'dormi']) $(id).disabled = !on; $('mic').textContent = on ? 'Spegni microfono' : 'Attiva microfono'; }
+function beep(ctx) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.value = 880; g.gain.value = 0.06;
+  o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.12);
+}
+async function start() {
+  if (!navigator.mediaDevices) {
+    alert('Il browser blocca il microfono su http: serve il flag di Chrome o HTTPS.');
+    return;
+  }
+  const stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true}});
+  const inCtx = new AudioContext({sampleRate: 16000});
+  await inCtx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], {type: 'application/javascript'})));
+  const node = new AudioWorkletNode(inCtx, 'mic');
+  inCtx.createMediaStreamSource(stream).connect(node);
+  const outCtx = new AudioContext({sampleRate: 24000});
+  await inCtx.resume(); await outCtx.resume();
+  const ws = new WebSocket(wsBase() + '/audio?key=' + encodeURIComponent(KEY));
+  ws.binaryType = 'arraybuffer';
+  audio = {ws, stream, inCtx, outCtx};
+  controls(true);
+  setState('Collegamento...');
+
+  let buf = [], n = 0;
+  node.port.onmessage = e => {
+    buf.push(e.data); n += e.data.length;
+    if (n < 1600) return;
+    const out = new Int16Array(n); let o = 0;
+    for (const b of buf) for (let i = 0; i < b.length; i++) { const s = Math.max(-1, Math.min(1, b[i])); out[o++] = s < 0 ? s * 0x8000 : s * 0x7fff; }
+    buf = []; n = 0;
+    if (ws.readyState === 1) ws.send(out.buffer);
+  };
+
+  let next = 0; const playing = new Set();
+  ws.onmessage = m => {
+    if (typeof m.data === 'string') {
+      const e = JSON.parse(m.data);
+      if (e.type === 'state') { setState(e.awake ? 'In ascolto' : "Dorme: di' Hey Jarvis"); if (e.awake) beep(outCtx); }
+      if (e.type === 'interrupted') { playing.forEach(s => { s.onended = null; try { s.stop(); } catch (x) {} }); playing.clear(); next = 0; send('playback_done'); }
+      if (e.type === 'busy') { addLog('error', 'Un altro dispositivo sta già usando la voce'); stop(); }
+      return;
+    }
+    const pcm = new Int16Array(m.data), f = new Float32Array(pcm.length);
+    for (let i = 0; i < pcm.length; i++) f[i] = pcm[i] / 32768;
+    const b = outCtx.createBuffer(1, f.length, 24000);
+    b.copyToChannel(f, 0);
+    const s = outCtx.createBufferSource();
+    s.buffer = b; s.connect(outCtx.destination);
+    const t = Math.max(outCtx.currentTime, next);
+    s.start(t); next = t + b.duration;
+    playing.add(s);
+    s.onended = () => { playing.delete(s); if (!playing.size) send('playback_done'); };
+  };
+  ws.onclose = stop;
+}
+function stop() {
+  if (!audio) return;
+  const a = audio; audio = null;
+  a.ws.onclose = null;
+  try { a.ws.close(); } catch (e) {}
+  a.stream.getTracks().forEach(t => t.stop());
+  a.inCtx.close(); a.outCtx.close();
+  controls(false);
+  setState('Microfono spento');
+}
+$('mic').onclick = () => audio ? stop() : start().catch(e => { addLog('error', 'Microfono: ' + e.message); stop(); });
+$('parla').onclick = () => send('wake');
+$('zitto').onclick = () => send('interrupt');
+$('dormi').onclick = () => send('sleep');
+events();
+</script>
+</body>
+</html>

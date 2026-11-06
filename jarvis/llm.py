@@ -7,7 +7,7 @@ import time
 
 import requests
 
-from jarvis import settings
+from jarvis import audit, settings
 
 _cooldown: dict[str, float] = {}  # nome servizio -> istante fino a cui saltarlo
 
@@ -44,8 +44,11 @@ def chat(messages, tools=None, max_tokens=400, need_vision=False):
                               json=body, timeout=30)
         except requests.RequestException as e:
             _cooldown[p["name"]] = now + 300
+            audit.timing(f"llm_{p['name']}_errore", time.time() - now)
+            audit.log(p["name"], "pausa=300s", "sistema", "LLM_PAUSE")
             last = f"{p['name']}: {str(e)[:120]}"
             continue
+        audit.timing(f"llm_{p['name']}", time.time() - now)
         if r.status_code == 200:
             try:
                 data = r.json()
@@ -57,6 +60,7 @@ def chat(messages, tools=None, max_tokens=400, need_vision=False):
         # 429 = quota/frequenza; 401/403/404 = chiave o modello sbagliati; altro = errore temporaneo
         wait = 600 if r.status_code == 429 else 21600 if r.status_code in (401, 403, 404) else 300
         _cooldown[p["name"]] = now + wait
+        audit.log(p["name"], f"pausa={wait}s_http={r.status_code}", "sistema", "LLM_PAUSE")
         last = f"{p['name']}: HTTP {r.status_code} {r.text[:150]}"
     raise RuntimeError(last)
 

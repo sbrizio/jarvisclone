@@ -11,8 +11,8 @@ Piano e fasi: `/opt/jarvis/docs/ripartenza-v2.md`. Il v1 sta in `/opt/jarvis` (t
 
 - Fase 0 chiusa: servizio `jarvis-v2` su :8001 (`deploy/jarvis-v2.service`), non abilitato all'avvio della macchina.
 - Fase 1 in corso: piano e ordine di scrittura in `docs/voce-struttura.md`. Scritte le regole pure della voce
-  e la sessione vocale (`jarvis/voice/`, WebSocket `/audio`). Manca una pagina per provarla: punto 9. Se finisce la
-  quota Live Jarvis lo dice e dorme: la riserva è il punto 10.
+  e la sessione vocale (`jarvis/voice/`, WebSocket `/audio`, pagina di prova `/voce?key=...`), con riserva ed emergenza.
+  Da provare con voce vera: wake word, eco, conferme. Il controllo della fase 1 non è ancora chiuso.
 - Mai fermare: `rules.NEVER_STOP` (opnsense), nel codice, vale anche se entra in hosts.yaml; si può solo leggere.
 - Le trascrizioni stanno solo in `logs/actions.log` (`TRANSCRIPT`, dopo redact), mai nei log del servizio.
 - Modello Live `gemini-3.8-live`, riserva `gemini-3.1-flash-live-preview`, voce Charon, trascrizione sempre `it-IT`
@@ -58,6 +58,10 @@ jarvis/
   voice/usage.py           state/voice_usage.jsonl: ora, modello, durata, errore (campi fissi e sagoma, mai testo né chiave)
   voice/engine.py          contratto comune dei motori e degli eventi
   voice/live.py            motore Gemini Live: ripresa, compressione, strumenti in task a parte, riconnessione
+  voice/fallback.py        riserva: Groq, poi Whisper locale; jarvis.llm, poi emergency.py; voce Piper
+  voice/emergency.py       comandi semplici riconosciuti dal codice: solo letture e azioni low
+  brain/memory.py          note in state/memory.json: nel prompt solo i titoli, niente segreti
+  brain/web_search.py      ricerca DuckDuckGo: i risultati arrivano al modello marcati come dati
   voice/session.py         una sessione per microfono: sveglia, sonno, audio, coda dell'eco; Gemini si collega solo da sveglio
   ha.py        client REST di Home Assistant: stato, servizi, meteo con previsioni a 4 giorni, catalogo
   actions.py   request_action(): rules -> confirmations -> execute (ha)
@@ -69,6 +73,7 @@ jarvis/
                routes_voice.py (WebSocket /audio, un microfono alla volta)
 agent/make_installers.py   script bash dell'agente (identico al v1) + generatore installers/<host>.sh
 tools/test_llm.py          prova manuale dei servizi LLM veri (rete vera, fuori da pytest)
+tools/prova_motore.py, prova_riserva.py   prove vere di Live e riserva (rete vera, fuori da pytest)
 tests/                     pytest; conftest blocca rete, DNS e SSH veri e usa un JARVIS_ROOT temporaneo
 docs/                      voce-struttura.md, porting-marklv.md, recupero-v1.md, protocollo-ws.md
 ```
