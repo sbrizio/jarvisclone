@@ -17,6 +17,11 @@ jarvis:
   host: 192.168.1.230                    # IP della VM jarvis: è anche la provenienza ammessa dagli agenti (from=)
   dashboard_port: 8001                   # il v2 passa alla 8000 nella fase 2, quando il v1 va in archivio
   confirm_timeout_seconds: 60
+  never_stop_vmids: []                   # VMID di opnsense su Proxmox: qm/pct su questi numeri sono negati. Da riempire.
+
+server_access:
+  root_session_minutes: 15
+  confirm_destructive: true              # false: nella sessione root anche i distruttivi partono subito (opnsense no)
 
 voice:
   live_models:                   # in ordine: si cambia solo per quota o modello non disponibile

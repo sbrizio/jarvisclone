@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis import actions, camera, ops, settings
+from jarvis import actions, camera, ops, settings, shell
 from jarvis.brain import memory, web_search
 from jarvis.policy import confirmations
 from jarvis.voice import prompt, tools
@@ -51,6 +51,11 @@ BACKENDS = {
                        {"status": "error", "detail": SECRET}, (("nodo1", "x", "d", "c"), {"by": "voce"})),
     "pianifica_script": ({**HOST, "nome": "x", "ora": 3, "minuto": 5}, ops, "schedule_script",
                          {"status": "error", "detail": SECRET}, (("nodo1", "x", 3, 5), {"by": "voce"})),
+    "connetti_server": ({**HOST, "livello": "root"}, shell, "connect", {"status": "error", "detail": SECRET},
+                        (("nodo1", "root"), {"by": "voce"})),
+    "esegui_comando": ({**HOST, "livello": "root", "comando": "ls"}, shell, "run_command",
+                       {"status": "error", "detail": SECRET}, (("nodo1", "root", "ls"), {"by": "voce"})),
+    "chiudi_sessione": (HOST, shell, "close", {"status": "error", "detail": SECRET}, (("nodo1",), {"by": "voce"})),
     "conferma_vocale": ({"codice": "abc"}, None, None, {"status": "error", "detail": SECRET}, None),
     "annulla_azione": ({"codice": "abc"}, confirmations, "reject", {"status": "rejected", "detail": SECRET},
                        (("abc", "voce"), {})),

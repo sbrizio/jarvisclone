@@ -8,7 +8,7 @@ import re
 import time
 from typing import Callable
 
-from jarvis import audit, camera, events, ops
+from jarvis import audit, camera, events, ops, shell
 from jarvis.brain import memory, web_search
 from jarvis.policy.redact import redact
 from jarvis.policy.untrusted import untrusted
@@ -37,6 +37,12 @@ DECLARATIONS = [
           ["host", "nome", "descrizione", "contenuto"], host=_S, nome=_S, descrizione=_S, contenuto=_S),
     _decl("pianifica_script", "Pianifica ogni giorno uno script già installato.",
           ["host", "nome", "ora", "minuto"], host=_S, nome=_S, ora=_I, minuto=_I),
+    _decl("connetti_server", "Connessione a un server. livello: limited (agente) oppure root (solo se Stefano dice "
+          "'come root').", ["host", "livello"], host=_S, livello=_S),
+    _decl("esegui_comando", "Comando su un server, solo su richiesta di Stefano. livello root: dentro una sessione root "
+          "aperta. livello limited: solo operazioni dell'agente.", ["host", "livello", "comando"],
+          host=_S, livello=_S, comando=_S),
+    _decl("chiudi_sessione", "Chiude la sessione root su un host.", ["host"], host=_S),
     _decl("conferma_vocale", "Da chiamare quando Stefano risponde a una richiesta di conferma.", ["codice"], codice=_S),
     _decl("annulla_azione", "Annulla un'azione in attesa.", ["codice"], codice=_S),
     _decl("telecamera", "Telecamera, solo se richiesta. azione: accendi, spegni, guarda (ricevi un'immagine).",
@@ -49,7 +55,8 @@ DECLARATIONS = [
 ]
 
 # Strumenti il cui risultato può contenere output dei server.
-_SERVER_OUTPUT = {"server_operazione", "proponi_script", "pianifica_script", "conferma_vocale"}
+_SERVER_OUTPUT = {"server_operazione", "proponi_script", "pianifica_script", "conferma_vocale", "esegui_comando",
+                  "connetti_server", "chiudi_sessione"}
 
 
 _PLAIN = re.compile(r"[a-z_]{1,24}|-?\d+(\.\d+)?")    # "on", "playing", "21.5": non possono contenere un ordine
@@ -98,7 +105,7 @@ class ToolBox:
         self.image: tuple[bytes, str] | None = None     # foto da mandare al modello dopo il risultato
 
     async def _ops(self, fn, *args) -> dict:
-        await events.publish(events.ev("tool", f"{fn.__name__}: {' '.join(str(a) for a in args[:3] if a)}", by="voce"))
+        await events.publish(events.ev("tool", redact(f"{fn.__name__}: {' '.join(str(a) for a in args[:3] if a)}"), by="voce"))
         res = await asyncio.to_thread(fn, *args, by="voce")
         await hub.report(res)
         return res
@@ -130,6 +137,12 @@ class ToolBox:
         if name == "pianifica_script":
             return await self._ops(ops.schedule_script, a.get("host", ""), a.get("nome", ""),
                                    a.get("ora", -1), a.get("minuto", -1))
+        if name == "connetti_server":
+            return await self._ops(shell.connect, a.get("host", ""), a.get("livello", ""))
+        if name == "esegui_comando":
+            return await self._ops(shell.run_command, a.get("host", ""), a.get("livello", ""), a.get("comando", ""))
+        if name == "chiudi_sessione":
+            return await self._ops(shell.close, a.get("host", ""))
         if name == "conferma_vocale":
             res = await self.confirmer.confirm(str(a.get("codice", "")))
             await hub.report(res)

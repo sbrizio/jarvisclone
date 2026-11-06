@@ -1,8 +1,10 @@
 """API della dashboard: richieste, conferme, rifiuti e WebSocket degli eventi."""
+import asyncio
+
 from fastapi import APIRouter, Header, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 
-from jarvis import settings
+from jarvis import settings, shell
 from jarvis.policy import confirmations
 from jarvis.web import auth, hub
 
@@ -16,6 +18,10 @@ class ActionIn(BaseModel):
 
 class ConfirmIn(BaseModel):
     confirm_id: str
+
+
+class HostIn(BaseModel):
+    host: str
 
 
 @router.get("/api/health")
@@ -42,6 +48,12 @@ async def api_reject(body: ConfirmIn, x_jarvis_key: str | None = Header(None)):
     return await hub.do_reject(body.confirm_id, "dashboard")
 
 
+@router.post("/api/root/close")
+async def api_root_close(body: HostIn, x_jarvis_key: str | None = Header(None)):
+    auth.require_dashboard(x_jarvis_key)
+    return await asyncio.to_thread(shell.close, body.host, "dashboard")
+
+
 @router.post("/api/test/voice")
 async def api_test_voice(body: ConfirmIn, x_jarvis_key: str | None = Header(None)):
     """Solo in modalità test: simula la conferma vocale. Fuori dalla modalità test non esiste (404)."""
@@ -59,7 +71,7 @@ async def ws_endpoint(ws: WebSocket):
     await ws.accept()
     hub.clients.add(ws)
     await ws.send_json({"type": "hello", "test_mode": settings.get().test_mode,
-                        "items": confirmations.list_pending()})
+                        "items": confirmations.list_pending(), "root_sessions": shell.list_sessions()})
     try:
         while True:
             await ws.receive_text()

@@ -49,6 +49,10 @@ class Settings:
         return self.root / ".ssh" / "id_jarvis"
 
     @property
+    def ssh_root_key(self) -> Path:
+        return self.root / ".ssh" / "id_jarvis_root"
+
+    @property
     def known_hosts(self) -> Path:
         return self.root / ".ssh" / "known_hosts"
 

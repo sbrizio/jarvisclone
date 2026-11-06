@@ -1,7 +1,7 @@
 """Dashboard collegate (WebSocket /ws), resoconto degli esiti e azioni asincrone condivise da API e voce."""
 import asyncio
 
-from jarvis import actions, events
+from jarvis import actions, events, shell
 from jarvis.policy import confirmations
 
 clients: set = set()
@@ -68,10 +68,14 @@ async def do_reject(cid: str, by: str) -> dict:
 
 async def expiry_loop(interval: float = 2.0) -> None:
     """Avvisa le dashboard quando l'elenco delle attese cambia (anche per scadenza)."""
-    last = None
+    last = last_root = None
     while True:
         await asyncio.sleep(interval)
         ids = [p["confirm_id"] for p in confirmations.list_pending()]
         if ids != last:
             last = ids
             await push_pending()
+        rooted = shell.list_sessions()
+        if rooted != last_root:
+            last_root = rooted
+            await events.publish({"type": "root_sessions", "items": rooted})

@@ -36,8 +36,13 @@ def _hosts() -> dict:
     return settings.get().hosts
 
 
+def host_info(host: str) -> dict:
+    return _hosts().get(host) or {}
+
+
 def describe_hosts() -> str:
     return "\n".join(f"- {n} ({h.get('address', '?')}) | {', '.join(h.get('ops', []))}"
+                     + (" | root consentito" if h.get("access") in ("root", "both") else "")
                      for n, h in _hosts().items()) or "- nessuno"
 
 
@@ -62,11 +67,14 @@ def _error(host, op, detail):
     return {"status": "error", "entity": host, "action": op, "detail": detail}
 
 
-def _ssh(host: str, line: str, stdin: str | None = None, timeout: int = 60) -> tuple[bool, str]:
+def _ssh(host: str, line: str, stdin: str | None = None, timeout: int = 60, user: str | None = None,
+         key=None) -> tuple[bool, str]:
     s = settings.get()
-    cmd = ["ssh", "-i", str(s.ssh_key), "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
+    h = _hosts()[host]
+    # L'agente è nelle authorized_keys di root (chiave vincolata, vedi make_installers.py): limited non è un utente diverso.
+    cmd = ["ssh", "-i", str(key or s.ssh_key), "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
            "-o", f"UserKnownHostsFile={s.known_hosts}", "-o", "ConnectTimeout=8",
-           f"root@{_hosts()[host]['address']}", line]
+           f"{user or h.get('user_limited', 'root')}@{h['address']}", line]
     try:
         r = subprocess.run(cmd, input=stdin, capture_output=True, text=True, timeout=timeout)
         out = (r.stdout + r.stderr).strip()[-4000:]

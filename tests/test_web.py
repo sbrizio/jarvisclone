@@ -60,7 +60,7 @@ def test_ws_senza_chiave_chiuso(client):
 
 def test_ws_hello(client):
     with client.websocket_connect(f"/ws?key={DASHBOARD_KEY}") as ws:
-        assert ws.receive_json() == {"type": "hello", "test_mode": False, "items": []}
+        assert ws.receive_json() == {"type": "hello", "test_mode": False, "items": [], "root_sessions": []}
 
 
 def _until(ws, kind):
