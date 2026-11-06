@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>J.A.R.V.I.S.</title>
+<link rel="icon" href="data:,">
+<style>
+:root { color-scheme: dark; --bg: #03080e; --panel: #071420cc; --line: #12506a; --cyan: #4fd8ff; --dim: #6f9db3; --text: #d4eefa; --gold: #f2b84b; --red: #ff4d4d; --ok: #4be3a4; --lv: 0; }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: radial-gradient(circle at 50% 42%, #0a2636 0, var(--bg) 62%); color: var(--text); font: 15px/1.4 "DejaVu Sans Mono", ui-monospace, Menlo, Consolas, monospace; }
+#app { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; height: 100vh; padding: 14px; }
+.col { display: flex; flex-direction: column; gap: 14px; min-height: 0; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 10px 12px; min-height: 0; position: relative; display: flex; flex-direction: column; }
+.panel::before { content: ""; position: absolute; top: -1px; left: -1px; width: 14px; height: 14px; border-top: 2px solid var(--gold); border-left: 2px solid var(--gold); }
+.grow { flex: 1 1 0; overflow: hidden; }
+.scroll { overflow-y: auto; min-height: 0; flex: 1; }
+h2 { margin: 0 0 8px; font-size: 13px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
+.row { display: grid; grid-template-columns: 11ch 1fr; gap: 2px 10px; padding: 5px 0; border-top: 1px solid #0d3244; }
+.row:first-of-type { border-top: 0; }
+.name { color: var(--cyan); overflow: hidden; text-overflow: ellipsis; }
+.off { color: var(--red); }
+.meters { display: grid; gap: 3px; min-width: 0; }
+.meter { display: grid; grid-template-columns: 5ch 1fr 16ch; gap: 8px; align-items: center; font-size: 12px; color: var(--dim); }
+.meter span:last-child { text-align: right; color: var(--text); white-space: nowrap; overflow: hidden; }
+.bar { height: 5px; background: #0c2c3c; }
+.bar i { display: block; height: 100%; background: var(--cyan); }
+.bar i.hot { background: var(--gold); } .bar i.full { background: var(--red); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; }
+.kv dt { color: var(--dim); } .kv dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+dl { margin: 0; }
+#reactor { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#ring { flex: 1 1 0; min-height: 0; aspect-ratio: 1; max-width: 100%; filter: drop-shadow(0 0 calc(8px + var(--lv) * 40px) var(--cyan)); }
+#ring svg { width: 100%; height: 100%; overflow: visible; }
+#ring circle { fill: none; stroke: var(--cyan); transform-origin: 100px 100px; }
+.spin { animation: spin 24s linear infinite; } .spin2 { animation: spin 40s linear infinite reverse; }
+#core { fill: var(--cyan) !important; stroke: none !important; opacity: calc(.45 + var(--lv) * .55); transform: scale(calc(.8 + var(--lv) * .6)); }
+#pulse { transform: scale(calc(1 + var(--lv) * .22)); stroke-width: 1.5; }
+body.awake #pulse { stroke: var(--gold); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin, .spin2 { animation: none; } }
+#title { letter-spacing: .4em; color: var(--cyan); font-size: 18px; margin: 10px 0 2px; }
+#stato { color: var(--gold); min-height: 1.4em; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; justify-content: center; }
+button { font: inherit; font-size: 13px; color: var(--text); background: #0b2736; border: 1px solid var(--line); padding: 6px 12px; border-radius: 2px; cursor: pointer; }
+button:hover { border-color: var(--cyan); } button:disabled { opacity: .4; cursor: default; }
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+button.yes { border-color: var(--ok); color: var(--ok); } button.no { border-color: var(--red); color: var(--red); }
+.pend { border: 1px solid var(--gold); padding: 7px 9px; margin-bottom: 7px; }
+.pend pre { max-height: 7em; overflow: auto; }
+.empty { color: var(--dim); }
+pre { margin: 3px 0 0; font: inherit; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--dim); }
+.cmd { color: var(--ok); overflow-wrap: anywhere; } .cmd.root { color: var(--red); }
+#log { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
+#log li { padding: 3px 0; border-top: 1px solid #0d3244; overflow-wrap: anywhere; }
+.ts { color: var(--dim); margin-right: 8px; }
+.t-heard { color: var(--gold); } .t-say { color: var(--cyan); } .t-error, .t-denied { color: var(--red); }
+#rootban { display: none; position: fixed; inset: 0 0 auto 0; z-index: 9; background: var(--red); color: #fff; padding: 7px 14px; font-weight: 700; text-align: center; }
+#rootban.on { display: block; } #rootban button { margin-left: 10px; padding: 2px 10px; background: #7a0f0f; border-color: #fff; color: #fff; }
+body.rooted #app { padding-top: 50px; }
+#camban { display: none; position: fixed; inset: auto 0 0 0; z-index: 9; background: var(--red); color: #fff; text-align: center; font-weight: 700; padding: 4px; }
+#camimg { width: 100%; display: none; margin-top: 4px; }
+.display .btns, .display .pend button, .display #rootban button { display: none; }
+@media (max-width: 1000px) {
+  html, body { height: auto; }
+  #app { display: flex; flex-direction: column; height: auto; padding: 16px; }
+  .col { display: contents; }
+  .grow { flex: none; max-height: 340px; }
+  #mid-reactor { order: -1; flex: none !important; max-height: none; }
+  #ring { flex: none; width: min(62vw, 240px); }
+  .meter { grid-template-columns: 5ch 1fr 14ch; }
+}
+</style>
+</head>
+<body>
+<div id="rootban" role="alert"><span id="roottext"></span></div>
+<div id="camban">● TELECAMERA ATTIVA</div>
+<div id="app">
+  <div class="col">
+    <section class="panel"><h2>Nodi Proxmox</h2><div id="nodes"></div></section>
+    <section class="panel grow"><h2>VM e container</h2><div id="guests" class="scroll"></div></section>
+    <section class="panel"><h2>NAS</h2><dl class="kv" id="nas"></dl></section>
+  </div>
+  <div class="col">
+    <section class="panel grow" id="mid-reactor" style="flex:2 1 0">
+      <div id="reactor">
+        <div id="ring"><svg viewBox="0 0 200 200" role="img" aria-label="Reattore: reagisce al livello della voce">
+          <circle class="spin" cx="100" cy="100" r="96" stroke-width=".8" stroke-dasharray="3 7"/>
+          <circle class="spin2" cx="100" cy="100" r="86" stroke-width="5" stroke-dasharray="26 10"/>
+          <circle cx="100" cy="100" r="76" stroke-width=".6"/>
+          <circle class="spin" cx="100" cy="100" r="66" stroke-width="2" stroke-dasharray="70 34"/>
+          <circle id="pulse" cx="100" cy="100" r="48"/>
+          <circle id="core" cx="100" cy="100" r="30"/>
+        </svg></div>
+        <div id="title">J.A.R.V.I.S.</div>
+        <div id="stato" role="status">Microfono spento</div>
+        <div class="btns">
+          <button id="mic">Attiva microfono</button><button id="parla" disabled>Parla ora</button>
+          <button id="zitto" disabled>Zitto</button><button id="dormi" disabled>Dormi</button>
+          <button id="cambtn">Telecamera</button>
+        </div>
+      </div>
+      <img id="camimg" alt="Immagine dalla telecamera">
+    </section>
+    <section class="panel"><h2>Voce e quota</h2><dl class="kv" id="voce"></dl></section>
+    <section class="panel grow"><h2>Azioni in attesa</h2><div id="attese" class="scroll"></div></section>
+  </div>
+  <div class="col">
+    <section class="panel"><h2>Home Assistant</h2><dl class="kv" id="ha"></dl></section>
+    <section class="panel grow"><h2>Terminale</h2><div id="term" class="scroll"></div></section>
+    <section class="panel grow"><h2>Registro eventi</h2><div class="scroll"><ul id="log" aria-live="polite"></ul></div></section>
+  </div>
+</div>
+<script src="/voice.js"></script>
+<script>
+const qs = new URLSearchParams(location.search);
+const DISPLAY = qs.get('display') === '1';
+if (DISPLAY) document.body.classList.add('display');
+const store = {get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+               set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+               del(k) { try { localStorage.removeItem(k); } catch (e) {} }};
+let KEY = qs.get('key') || store.get('jk') || prompt('Chiave della dashboard') || '';
+if (qs.has('key')) { store.set('jk', KEY); qs.delete('key'); history.replaceState(null, '', '/' + (qs.size ? '?' + qs : '')); }
+const $ = id => document.getElementById(id);
+const wsBase = () => (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const LABEL = {heard: 'tu', say: 'jarvis', tool: 'azione', result: 'sistema', confirm: 'conferma', denied: 'negato', error: 'errore'};
+const dash = v => (v === null || v === undefined || v === '' ? '—' : v);
+
+function addLog(type, text, ts) {
+  const li = el('li', 't-' + type);
+  li.append(el('span', 'ts', (ts || new Date().toLocaleTimeString('it-IT')) + ' ' + (LABEL[type] || type)), document.createTextNode(text));
+  $('log').prepend(li);
+  while ($('log').children.length > 60) $('log').lastChild.remove();
+}
+function meter(label, pct, text) {
+  const m = el('div', 'meter'), b = el('div', 'bar'), i = el('i', pct >= 90 ? 'full' : pct >= 75 ? 'hot' : '');
+  i.style.width = Math.min(100, Math.max(0, pct || 0)) + '%';
+  b.append(i); m.append(el('span', '', label), b, el('span', '', dash(text)));
+  return m;
+}
+function hosts(box, rows) {
+  box.replaceChildren();
+  for (const h of rows) {
+    const r = el('div', 'row'), m = el('div', 'meters');
+    r.append(el('div', 'name' + (h.online ? '' : ' off'), h.name));
+    if (!h.online) m.append(el('div', 'off', 'non risponde'));
+    else {
+      const cpu = parseFloat(h.cpu);
+      if (!isNaN(cpu)) m.append(meter('CPU', cpu, cpu.toFixed(1) + '%'));
+      m.append(meter('RAM', h.ram_pct, h.ram), meter('Disco', h.disk_pct, h.disk));
+    }
+    r.append(m); box.append(r);
+  }
+  if (!rows.length) box.append(el('div', 'empty', 'Nessun dato'));
+}
+function kv(box, pairs) {
+  box.replaceChildren();
+  for (const [k, v] of pairs) box.append(el('dt', '', k), el('dd', '', dash(v)));
+}
+const voiceState = {};
+function renderVoice(v, quota) {
+  Object.assign(voiceState, v);
+  if (quota) voiceState.quota = quota;
+  const q = voiceState.quota || {}, paused = Object.keys(voiceState.paused || {});
+  document.body.classList.toggle('awake', !!voiceState.awake);
+  kv($('voce'), [['Stato', voiceState.awake ? 'sveglio' : 'in attesa di Hey Jarvis'], ['Motore', voiceState.engine],
+                 ['Modello Live', voiceState.model], ['In pausa', paused.join(', ') || 'nessuno'],
+                 ['Quota oggi', `${q.sessions ?? 0} sessioni, ${q.live_minutes ?? 0} min Live, ${q.quota_errors ?? 0} stop quota`]]);
+}
+async function decide(path, body) {
+  const r = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Jarvis-Key': KEY}, body: JSON.stringify(body)});
+  if (!r.ok) addLog('error', 'Risposta del server: ' + r.status);
+}
+function setPending(items) {
+  const box = $('attese');
+  box.replaceChildren();
+  if (!items.length) box.append(el('div', 'empty', 'Nessuna azione in attesa'));
+  for (const p of items) {
+    const d = el('div', 'pend'), left = Math.max(0, Math.round(p.expires - Date.now() / 1000));
+    d.append(el('div', '', `${p.entity} · ${p.action} · rischio ${p.risk}${p.got.length ? ' · già: ' + p.got.join(', ') : ''} · ${left} s`));
+    if (p.detail) d.append(el('pre', '', p.detail));
+    const ok = el('button', 'yes', 'Conferma'), no = el('button', 'no', 'Annulla');
+    ok.onclick = () => decide('/api/confirm', {confirm_id: p.confirm_id});
+    no.onclick = () => decide('/api/reject', {confirm_id: p.confirm_id});
+    d.append(ok, document.createTextNode(' '), no);
+    box.append(d);
+  }
+}
+let rootSessions = [];
+function renderRoot() {
+  const now = Date.now() / 1000;
+  const on = rootSessions.filter(s => s.expires > now);
+  $('rootban').classList.toggle('on', on.length > 0);
+  document.body.classList.toggle('rooted', on.length > 0);
+  const text = $('roottext');
+  text.replaceChildren();
+  for (const s of on) {
+    const left = Math.round(s.expires - now);
+    text.append(document.createTextNode(`SESSIONE ROOT APERTA: ${s.host} (${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')})`));
+    const b = el('button', '', 'Chiudi');
+    b.onclick = () => decide('/api/root/close', {host: s.host});
+    text.append(b, document.createTextNode('  '));
+  }
+}
+function addTerm(t) {
+  const box = $('term');
+  box.querySelector('.empty')?.remove();
+  const d = el('div');
+  d.append(el('div', 'cmd' + (t.level === 'root' ? ' root' : ''), `${t.ts} ${t.host}${t.level === 'root' ? '#' : '$'} ${t.command}`),
+           el('pre', t.ok ? '' : 'off', t.output));
+  box.append(d);
+  while (box.children.length > 30) box.firstChild.remove();
+  box.scrollTop = box.scrollHeight;
+}
+let filled = false;
+async function refresh() {
+  try {
+    const r = await fetch('/api/hud', {headers: {'X-Jarvis-Key': KEY}});
+    if (r.status === 401) { store.del('jk'); addLog('error', 'Chiave rifiutata'); return; }
+    if (!r.ok) return;
+    const d = await r.json();
+    hosts($('nodes'), d.nodes); hosts($('guests'), d.guests);
+    kv($('nas'), [['Alimentazione', d.nas.power], ['CPU', d.nas.cpu && d.nas.cpu + '%'], ['Temperatura', d.nas.temp && d.nas.temp + '°']]);
+    kv($('ha'), d.ha.ok ? [['Collegamento', 'ok'], ['Luci accese', `${d.ha.lights_on} su ${d.ha.lights}`], ['Stanza', d.ha.room && d.ha.room + '°'],
+                           ['Meteo', d.ha.weather], ['Esterno', d.ha.outside === undefined ? null : d.ha.outside + '°']]
+                        : [['Collegamento', 'non raggiungibile']]);
+    renderVoice(d.voice, d.quota);
+    setPending(d.pending);
+    rootSessions = d.root_sessions; renderRoot();
+    if (!filled) {
+      filled = true;
+      addLog('result', 'HUD collegato');
+      d.recent.forEach(e => addLog(e.type, e.text, e.ts));
+      d.terminal.forEach(addTerm);
+      if (!d.terminal.length) $('term').append(el('div', 'empty', 'Nessun comando'));
+    }
+  } catch (e) { /* il server si sta riavviando: riprova al prossimo giro */ }
+}
+function events() {
+  const ws = new WebSocket(wsBase() + '/ws?key=' + encodeURIComponent(KEY));
+  ws.onmessage = m => {
+    const e = JSON.parse(m.data);
+    if (e.type === 'hello') { setPending(e.items); rootSessions = e.root_sessions; renderRoot(); }
+    else if (e.type === 'pending') setPending(e.items);
+    else if (e.type === 'root_sessions') { rootSessions = e.items; renderRoot(); }
+    else if (e.type === 'terminal') addTerm(e);
+    else if (e.type === 'frame') showFrame(e.data);
+    else if (e.type === 'voice') { renderVoice({engine: e.engine, model: e.model, paused: e.paused}); addLog('result', `Motore: ${e.engine} (${e.model})`); }
+    else if (e.type === 'voice_state') renderVoice({awake: e.awake});
+    else if (e.text) addLog(e.type, e.text, e.ts);
+  };
+  ws.onclose = e => { if (e.code === 1008) addLog('error', 'Chiave rifiutata'); else setTimeout(events, 3000); };
+}
+const voice = JarvisVoice({key: KEY, log: addLog, state: t => { $('stato').textContent = t; }, controls(on) {
+  for (const id of ['parla', 'zitto', 'dormi']) $(id).disabled = !on;
+  $('mic').textContent = on ? 'Spegni microfono' : 'Attiva microfono';
+}});
+$('mic').onclick = () => voice.toggle();
+$('parla').onclick = () => voice.send('wake');
+$('zitto').onclick = () => voice.send('interrupt');
+$('dormi').onclick = () => voice.send('sleep');
+let shown = 0;
+(function tick() {
+  shown += (Math.min(1, voice.level() * 6) - shown) * 0.25;   // sale e scende morbido: il riverbero non fa tremare l'anello
+  document.documentElement.style.setProperty('--lv', shown.toFixed(3));
+  requestAnimationFrame(tick);
+})();
+
+/* telecamera */
+let camOn = false;
+function showFrame(d) {
+  $('camimg').style.display = d ? 'block' : 'none';
+  $('reactor').style.display = d ? 'none' : '';
+  if (d) $('camimg').src = 'data:image/jpeg;base64,' + d; else $('camimg').removeAttribute('src');
+  camOn = !!d;
+}
+$('cambtn').onclick = async () => {
+  const r = await fetch('/api/camera', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Jarvis-Key': KEY}, body: JSON.stringify({on: !camOn})});
+  const j = await r.json().catch(() => ({}));
+  if (j.status === 'error') addLog('error', j.detail);
+};
+if (qs.get('camera') === '1') {
+  let cam = null;
+  async function camStart(ws) {
+    if (cam) return;
+    const stream = await navigator.mediaDevices.getUserMedia({video: {width: 640, height: 360}});
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = stream; await v.play();
+    const c = document.createElement('canvas'); c.width = 640; c.height = 360; const g = c.getContext('2d');
+    const timer = setInterval(() => {
+      g.drawImage(v, 0, 0, c.width, c.height);
+      c.toBlob(b => { if (b && ws.readyState === 1) b.arrayBuffer().then(a => ws.send(a)); }, 'image/jpeg', 0.6);
+    }, 500);
+    cam = {stream, timer, cap: setTimeout(camStop, 10 * 60 * 1000)};
+    $('camban').style.display = 'block';
+  }
+  function camStop() {
+    if (!cam) return;
+    clearInterval(cam.timer); clearTimeout(cam.cap);
+    cam.stream.getTracks().forEach(t => t.stop());
+    cam = null; $('camban').style.display = 'none';
+  }
+  (function camConnect() {
+    const ws = new WebSocket(wsBase() + '/camsrc?key=' + encodeURIComponent(KEY));
+    ws.binaryType = 'arraybuffer';
+    ws.onmessage = m => {
+      const e = JSON.parse(m.data);
+      if (e.type === 'camera') e.on ? camStart(ws).catch(err => addLog('error', 'Telecamera: ' + err.message)) : camStop();
+    };
+    ws.onclose = () => { camStop(); setTimeout(camConnect, 3000); };
+  })();
+}
+events();
+refresh();
+setInterval(refresh, 30000);
+setInterval(renderRoot, 1000);
+</script>
+</body>
+</html>

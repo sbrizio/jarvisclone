@@ -21,3 +21,4 @@ prova-voci/
 
 # grafo di graphify, si rigenera
 graphify-out/
+collaudo/*.png

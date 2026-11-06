@@ -8,6 +8,11 @@ Tempi nel registro (`TIMING`, solo fase e durata): `primo_audio` (fine frase →
 `strumento_<nome>`, `llm_<servizio>`, pause del router (`LLM_PAUSE`). Test: `tests/test_tempi.py`.
 La misura vera dei 4-5 s arriva col collaudo (E.3).
 
+## Blocco D: fatto
+HUD su `/` (`static/hud.html`, voce condivisa in `static/voice.js`), dati in `jarvis/hud.py` e `GET /api/hud`.
+Nodi, VM, NAS, HA, voce, quota, attese, terminale, registro, banner root, `?display=1`, `?camera=1`.
+Controllo: `tools/collaudo_hud.py` (venv di prova `/opt/collaudo/venv`), screenshot in `collaudo/`. Test: `tests/test_hud.py`.
+
 ## Blocco C: fatto
 `jarvis/shell.py`, strumenti `connetti_server`, `esegui_comando`, `chiudi_sessione`, `POST /api/root/close`,
 `tools/prepara-chiave-root.sh`, test `tests/test_shell.py`. Tutti gli host restano `access: limited`.

@@ -18,6 +18,8 @@ L'HUD della fase 2 deve parlare questa lingua. Il v2 la implementa tutta.
 
 | Metodo e percorso | Chiave | Corpo | Risposta |
 |---|---|---|---|
+| `GET /api/hud` (nuovo) | dashboard | | dati dei pannelli dell'HUD |
+| `POST /api/root/close` (nuovo) | dashboard | `{"host"}` | chiude la sessione root |
 | `GET /api/health` (nuovo nel v2) | nessuna | | `{"status":"ok","jarvis":"v2"}` |
 | `POST /api/request` | dashboard | `{"entity","action"}` | esito (vedi sotto) |
 | `POST /api/confirm` | dashboard | `{"confirm_id"}` | esito; canale `visual` |
@@ -59,6 +61,9 @@ Il browser non manda niente: il server ignora quello che riceve.
 | `denied` | `ts`, `text` | negata o rifiutata |
 | `error` | `ts`, `text` | errore |
 | `voice` | `engine`, `model`, `paused` ({modello: secondi}) | nuovo: motore in uso e pause di quota, a ogni connessione |
+| `voice_state` | `awake` | nuovo: Jarvis si sveglia o torna a dormire |
+| `root_sessions` | `items`: `[{"host","expires"}]` | nuovo: sessioni root aperte (banner rosso) |
+| `terminal` | `ts`, `host`, `level`, `command`, `ok`, `output` | nuovo: comando eseguito, già senza segreti |
 
 Etichette usate dal v1 nel registro: heard=tu, say=jarvis, tool=azione, result=sistema, confirm=conferma,
 denied=negato, error=errore.

@@ -33,9 +33,11 @@ hosts:
     ops: [status, apt-check, apt-upgrade, diag, service]
   pve:                  # host Proxmox: solo controlli
     address: 192.168.1.200
+    node: true            # nodo Proxmox: pannello nodi dell'HUD
     access: limited
     ops: [status, apt-check, diag]
   pve2:
     address: 192.168.1.201
+    node: true            # nodo Proxmox: pannello nodi dell'HUD
     access: limited
     ops: [status, apt-check, diag]

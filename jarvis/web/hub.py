@@ -1,7 +1,7 @@
 """Dashboard collegate (WebSocket /ws), resoconto degli esiti e azioni asincrone condivise da API e voce."""
 import asyncio
 
-from jarvis import actions, events, shell
+from jarvis import actions, events, hud, shell
 from jarvis.policy import confirmations
 
 clients: set = set()
@@ -9,6 +9,10 @@ clients: set = set()
 
 async def send_all(msg: dict) -> None:
     """Iscritto al bus: manda ogni evento a tutte le dashboard collegate."""
+    if msg.get("type") == "voice":
+        hud.voice.update(engine=msg.get("engine"), model=msg.get("model"), paused=msg.get("paused") or {})
+    elif msg.get("type") == "voice_state":
+        hud.voice["awake"] = msg.get("awake", False)
     for ws in list(clients):
         try:
             await ws.send_json(msg)

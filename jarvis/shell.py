@@ -8,6 +8,7 @@ Su ciò che non si ferma mai (rules.NEVER_STOP) vale solo la lista delle letture
 shortcut: i distruttivi si riconoscono da una lista di forme note più quelle che nascondono il comando (base64, eval,
 $(...)): uno script già sull'host passa come comando normale. Il freno vero è che la sessione la apre Stefano.
 """
+import collections
 import re
 import threading
 import time
@@ -22,6 +23,7 @@ ACCESS = ("limited", "root", "both")
 
 _lock = threading.Lock()
 _sessions: dict[str, float] = {}    # host -> istante di scadenza
+TERMINAL: collections.deque = collections.deque(maxlen=30)     # per chi apre l'HUD dopo
 
 _WORD = r"(?<![\w.-])(?:{})(?![\w-])"
 DESTRUCTIVE = re.compile("|".join(_WORD.format(p) for p in (
@@ -163,8 +165,10 @@ def close(host: str, by: str = "voce") -> dict:
 # ---------------- comandi ----------------
 
 def _terminal(host: str, level: str, command: str, ok: bool, out: str) -> None:
-    events.publish_threadsafe({"type": "terminal", "ts": time.strftime("%H:%M:%S"), "host": host, "level": level,
-                               "command": command, "ok": ok, "output": out})
+    row = {"type": "terminal", "ts": time.strftime("%H:%M:%S"), "host": host, "level": level,
+           "command": command, "ok": ok, "output": out}
+    TERMINAL.append(row)
+    events.publish_threadsafe(row)
 
 
 def _limited(host: str, command: str, by: str) -> dict:

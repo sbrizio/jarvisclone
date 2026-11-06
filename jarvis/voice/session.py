@@ -87,6 +87,7 @@ class VoiceSession:
         self.last_voice = time.time()
         self._buffer.clear()
         await self._send({"type": "state", "awake": True})
+        await events.publish({"type": "voice_state", "awake": True})
         self._talk = asyncio.create_task(self._converse())
 
     async def _converse(self) -> None:
@@ -124,6 +125,7 @@ class VoiceSession:
         self.awake = self.connected = False
         self.engine.stop()
         await self._send({"type": "state", "awake": False})
+        await events.publish({"type": "voice_state", "awake": False})
         await events.publish(events.ev("result", "In attesa di 'Hey Jarvis'"))
 
     def _sleep_soon(self) -> None:
@@ -254,6 +256,7 @@ class VoiceSession:
             watch.cancel()
             self.engine.stop()
             self.awake = False
+            await events.publish({"type": "voice_state", "awake": False})
             if self._talk:
                 await self._talk
             self.wake.stop()

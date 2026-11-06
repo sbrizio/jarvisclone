@@ -16,7 +16,7 @@ Piano e fasi: `/opt/jarvis/docs/ripartenza-v2.md`. Il v1 sta in `/opt/jarvis` (t
 - Mai fermare: `rules.NEVER_STOP` (opnsense), nel codice, vale anche se entra in hosts.yaml; si può solo leggere.
 - Le trascrizioni stanno solo in `logs/actions.log` (`TRANSCRIPT`, dopo redact), mai nei log del servizio.
 - Modello Live `gemini-3.8-live`, riserva `gemini-3.1-flash-live-preview`, voce Charon, trascrizione sempre `it-IT`
-  con vocabolario. L'HUD è la fase 2.
+  con vocabolario.
 
 ## Regole che non si cambiano
 
@@ -68,11 +68,13 @@ jarvis/
   actions.py   request_action(): rules -> confirmations -> execute (ha)
   ops.py       server_op / propose_script / schedule_script via SSH (chiave JARVIS_ROOT/.ssh/id_jarvis)
   shell.py     accesso a due livelli: limited (agente) e sessioni root; distruttivi, opnsense, terminale
+  hud.py       dati dei pannelli: status dei server e sensori di HA, solo letture, raccolti al massimo ogni 45 s
   llm.py       router tra servizi compatibili OpenAI, con pause (429: 10 min, 401/403/404: 6 h, altro: 5 min)
   camera.py    telecamera del browser: su richiesta, spegnimento automatico, snapshot
   web/         app.py (FastAPI, lifespan, filtro key=*** nei log), auth.py, hub.py (WebSocket, report,
                handle_request/do_confirm/do_reject), routes_actions.py, routes_client.py (Mark LV), routes_camera.py,
-               routes_voice.py (WebSocket /audio, un microfono alla volta)
+               routes_voice.py (WebSocket /audio, un microfono alla volta; HUD su / e /api/hud),
+               static/hud.html (HUD), static/voice.js (microfono e casse, usato da HUD e /voce)
 agent/make_installers.py   script bash dell'agente (identico al v1) + generatore installers/<host>.sh
 tools/test_llm.py          prova manuale dei servizi LLM veri (rete vera, fuori da pytest)
 tools/prova_motore.py, prova_riserva.py   prove vere di Live e riserva (rete vera, fuori da pytest)

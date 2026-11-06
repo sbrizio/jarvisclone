@@ -546,7 +546,7 @@ def test_voce_con_chiave(client):
 
 
 def test_voce_contenuti_essenziali(client):
-    html = client.get(f"/voce?key={DASHBOARD_KEY}").text
+    html = client.get(f"/voce?key={DASHBOARD_KEY}").text + client.get("/voice.js").text
     for needed in ("echoCancellation: true", "playback_done", "/audio?key=", "'interrupt'", "history.replaceState"):
         assert needed in html
     assert "innerHTML" not in html                # il testo delle trascrizioni non deve diventare codice

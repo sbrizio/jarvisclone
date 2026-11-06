@@ -34,6 +34,19 @@ def error_fields(err) -> dict:
             "forma": shape(text)}
 
 
+def today() -> dict:
+    """Per l'HUD: sessioni di oggi, minuti su Live e sessioni finite per quota."""
+    day, rows = time.strftime("%Y-%m-%d"), []
+    try:
+        with open(settings.get().state_dir / "voice_usage.jsonl") as f:
+            rows = [r for r in map(json.loads, f) if r.get("ora", "").startswith(day)]
+    except (OSError, ValueError):
+        pass
+    live = [r for r in rows if r.get("modello") != "riserva"]
+    return {"sessions": len(rows), "live_minutes": round(sum(r.get("durata_s") or 0 for r in live) / 60, 1),
+            "quota_errors": sum((r.get("errore") or {}).get("tipo") == "quota" for r in rows)}
+
+
 def record(model: str, duration_s: float, err=None) -> None:
     """Una sessione finita. Un errore su questo registro non deve mai fermare la voce."""
     name = str(model).removeprefix("models/")

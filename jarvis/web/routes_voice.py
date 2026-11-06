@@ -1,11 +1,12 @@
 """WebSocket /audio: la voce. Un microfono alla volta, con DASHBOARD_KEY come la dashboard."""
+import asyncio
 import logging
 from pathlib import Path
 
-from fastapi import APIRouter, WebSocket
+from fastapi import APIRouter, Header, WebSocket
 from fastapi.responses import FileResponse
 
-from jarvis import events
+from jarvis import events, hud
 from jarvis.voice.session import VoiceSession
 from jarvis.web import auth
 
@@ -14,11 +15,31 @@ log = logging.getLogger("jarvis.voice")
 _busy = {"on": False}
 
 
+STATIC = Path(__file__).parent / "static"
+
+
+@router.get("/")
+async def home():
+    """L'HUD. La pagina non contiene dati: arrivano da /api/hud e /ws, che chiedono la chiave."""
+    return FileResponse(STATIC / "hud.html", headers={"Cache-Control": "no-store"})
+
+
+@router.get("/voice.js")
+async def voice_js():
+    return FileResponse(STATIC / "voice.js", headers={"Cache-Control": "no-store"})
+
+
+@router.get("/api/hud")
+async def api_hud(x_jarvis_key: str | None = Header(None)):
+    auth.require_dashboard(x_jarvis_key)
+    return await asyncio.to_thread(hud.snapshot)
+
+
 @router.get("/voce")
 async def voce(key: str | None = None):
-    """Pagina minima di prova: microfono e casse. L'HUD è la fase 2."""
+    """Pagina minima di prova: microfono e casse."""
     auth.require_dashboard(key)
-    return FileResponse(Path(__file__).parent / "static" / "voce.html", headers={"Cache-Control": "no-store"})
+    return FileResponse(STATIC / "voce.html", headers={"Cache-Control": "no-store"})
 
 
 def make_session(ws: WebSocket) -> VoiceSession:
