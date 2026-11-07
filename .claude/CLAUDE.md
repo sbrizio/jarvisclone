@@ -9,10 +9,9 @@ Piano e fasi: `/opt/jarvis/docs/ripartenza-v2.md`. Il v1 sta in `/opt/jarvis` (t
 
 ## Stato
 
-- Fase 0 chiusa: servizio `jarvis-v2` su :8001 (`deploy/jarvis-v2.service`), non abilitato all'avvio della macchina.
-- Fase 1 in corso: piano e ordine di scrittura in `docs/voce-struttura.md`. Scritte le regole pure della voce
-  e la sessione vocale (`jarvis/voice/`, WebSocket `/audio`, pagina di prova `/voce?key=...`), con riserva ed emergenza.
-  Da provare con voce vera: wake word, eco, conferme. Il controllo della fase 1 non è ancora chiuso.
+- In produzione: servizio `jarvis-v2` su :8000 (`deploy/jarvis-v2.service`), abilitato all'avvio. Il v1 (`jarvis.service`) è
+  fermo e disattivato ma intatto; per tornarci: `tools/rollback-v1.sh`. Collaudo in `docs/collaudo.md`.
+- Da provare con voce vera: wake word, eco, conferme. Sessioni root mai provate con una chiave reale.
 - Mai fermare: `rules.NEVER_STOP` (opnsense), nel codice, vale anche se entra in hosts.yaml; si può solo leggere.
 - Le trascrizioni stanno solo in `logs/actions.log` (`TRANSCRIPT`, dopo redact), mai nei log del servizio.
 - Modello Live `gemini-3.8-live`, riserva `gemini-3.1-flash-live-preview`, voce Charon, trascrizione sempre `it-IT`
@@ -93,8 +92,8 @@ venv/bin/pip install -r requirements.txt        # versioni fissate
 JARVIS_ROOT=/opt/jarvis-v2 venv/bin/python agent/make_installers.py   # rigenera installers/
 ```
 
-Avvio (dal passo 5 lo fa systemd come utente `jarvis`):
-`JARVIS_ROOT=/opt/jarvis-v2 venv/bin/uvicorn jarvis.web.app:app --port 8001`.
+Avvio (in produzione lo fa systemd come utente `jarvis`):
+`JARVIS_ROOT=/opt/jarvis-v2 venv/bin/uvicorn jarvis.web.app:app --port 8000`.
 Servono `DASHBOARD_KEY` e `HA_TOKEN` nell'ambiente; senza `DASHBOARD_KEY` il server non parte.
 Con `JARVIS_TEST_MODE=1` si attiva `/api/test/voice`.
 
