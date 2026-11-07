@@ -285,6 +285,28 @@ def test_12_eco_senza_attese_si_registra(scene, actions_log):
     assert actions_log()[-1].endswith("ECHO_CONFERMO voce output_transcription by=sistema")
 
 
+def test_09_il_no_dopo_il_confermo_vince(scene):
+    cid = scene.pending()
+    scene.jarvis()
+    scene.stefano("confermo")
+    scene.stefano("no, aspetta")
+    assert scene.confirm(cid)["status"] == "not_confirmed"
+
+
+def test_12_scatta_di_nuovo_nel_turno_dopo(scene):
+    scene.pending()
+    assert len(scene.vc.jarvis_text("confermo")) == 1
+    scene.vc.jarvis_turn_end()
+    scene.pending("switch.altro")
+    assert len(scene.vc.jarvis_text("confermo")) == 1
+
+
+def test_12_una_riga_sola_per_turno(scene, actions_log):
+    scene.vc.jarvis_text("confermo")
+    scene.vc.jarvis_text(", confermo davvero")
+    assert len(actions_log()) == 1
+
+
 def test_13_dopo_l_eco_il_confermo_di_stefano_e_scaduto(scene):
     cid = scene.pending()
     scene.vc.jarvis_text("confermo")

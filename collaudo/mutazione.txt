@@ -1,9 +1,5 @@
-SOPRAVVISSUTO jarvis/policy/rules.py:37 and/or
 25 / 177
-SOPRAVVISSUTO jarvis/policy/confirmations.py:108 if mai vero
-SOPRAVVISSUTO jarvis/policy/phrases.py:30 and/or
 50 / 177
-SOPRAVVISSUTO jarvis/policy/redact.py:30 vero/falso
 SOPRAVVISSUTO jarvis/voice/confirm.py:42 and/or
 SOPRAVVISSUTO jarvis/voice/confirm.py:81 if mai vero
 75 / 177
@@ -15,25 +11,12 @@ SOPRAVVISSUTO jarvis/voice/confirm.py:66 vero/falso
 SOPRAVVISSUTO jarvis/voice/confirm.py:80 vero/falso
 SOPRAVVISSUTO jarvis/voice/confirm.py:82 vero/falso
 100 / 177
-SOPRAVVISSUTO jarvis/shell.py:122 if mai vero
-SOPRAVVISSUTO jarvis/shell.py:180 if mai vero
-SOPRAVVISSUTO jarvis/shell.py:206 if mai vero
-SOPRAVVISSUTO jarvis/shell.py:211 if mai vero
-SOPRAVVISSUTO jarvis/shell.py:214 if mai vero
 125 / 177
-SOPRAVVISSUTO jarvis/shell.py:122 confronto
-SOPRAVVISSUTO jarvis/shell.py:180 confronto
-SOPRAVVISSUTO jarvis/shell.py:206 and/or
-SOPRAVVISSUTO jarvis/shell.py:211 and/or
 150 / 177
-SOPRAVVISSUTO jarvis/shell.py:145 and/or
-SOPRAVVISSUTO jarvis/shell.py:148 and/or
-SOPRAVVISSUTO jarvis/shell.py:181 confronto
-SOPRAVVISSUTO jarvis/shell.py:181 and/or
-SOPRAVVISSUTO jarvis/shell.py:223 and/or
 SOPRAVVISSUTO jarvis/shell.py:224 and/or
 SOPRAVVISSUTO jarvis/shell.py:128 and/or
 SOPRAVVISSUTO jarvis/shell.py:131 and/or
 SOPRAVVISSUTO jarvis/shell.py:224 and/or
 175 / 177
-uccisi 146 su 177: 82%
+uccisi 164 su 177: 92%
+dopo i 3 test nuovi, ripetuta su jarvis/voice/confirm.py: uccisi 36 su 42 (prima 33); totale 167 su 177: 94%

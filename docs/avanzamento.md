@@ -8,6 +8,10 @@ Tempi nel registro (`TIMING`, solo fase e durata): `primo_audio` (fine frase →
 `strumento_<nome>`, `llm_<servizio>`, pause del router (`LLM_PAUSE`). Test: `tests/test_tempi.py`.
 La misura vera dei 4-5 s arriva col collaudo (E.3).
 
+## Blocco E: fatto
+Tutto verde, report in `docs/collaudo.md`: 638 test, mutazione 94%, primo audio 1,18 s, durata 30 minuti ok, 8 sessioni
+Gemini su 10. Limiti: wake word solo con voce sintetica; injection, 429 e opnsense solo con finti.
+
 ## Blocco D: fatto
 HUD su `/` (`static/hud.html`, voce condivisa in `static/voice.js`), dati in `jarvis/hud.py` e `GET /api/hud`.
 Nodi, VM, NAS, HA, voce, quota, attese, terminale, registro, banner root, `?display=1`, `?camera=1`.
