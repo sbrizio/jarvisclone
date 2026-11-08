@@ -3,7 +3,7 @@ import asyncio
 import logging
 from pathlib import Path
 
-from fastapi import APIRouter, Header, WebSocket
+from fastapi import APIRouter, Cookie, Header, WebSocket
 from fastapi.responses import FileResponse
 
 from jarvis import events, hud
@@ -30,15 +30,15 @@ async def voice_js():
 
 
 @router.get("/api/hud")
-async def api_hud(x_jarvis_key: str | None = Header(None)):
-    auth.require_dashboard(x_jarvis_key)
+async def api_hud(x_jarvis_key: str | None = Header(None), jarvis_device: str | None = Cookie(None)):
+    auth.require_dashboard(x_jarvis_key, jarvis_device)
     return await asyncio.to_thread(hud.snapshot)
 
 
 @router.get("/voce")
-async def voce(key: str | None = None):
+async def voce(key: str | None = None, jarvis_device: str | None = Cookie(None)):
     """Pagina minima di prova: microfono e casse."""
-    auth.require_dashboard(key)
+    auth.require_dashboard(key, jarvis_device)
     return FileResponse(STATIC / "voce.html", headers={"Cache-Control": "no-store"})
 
 
@@ -48,7 +48,7 @@ def make_session(ws: WebSocket) -> VoiceSession:
 
 @router.websocket("/audio")
 async def audio_ws(ws: WebSocket):
-    if not auth.dashboard_ok(ws.query_params.get("key", "")):
+    if not auth.ws_ok(ws):
         await ws.close(code=1008)
         return
     await ws.accept()

@@ -2,7 +2,7 @@
 voce (voice/confirm.py); qui si vede e si annulla."""
 import asyncio
 
-from fastapi import APIRouter, Header, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Cookie, Header, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 
 from jarvis import settings, shell
@@ -32,20 +32,20 @@ async def health():
 
 
 @router.post("/api/request")
-async def api_request(body: ActionIn, x_jarvis_key: str | None = Header(None)):
-    auth.require_dashboard(x_jarvis_key)
+async def api_request(body: ActionIn, x_jarvis_key: str | None = Header(None), jarvis_device: str | None = Cookie(None)):
+    auth.require_dashboard(x_jarvis_key, jarvis_device)
     return await hub.handle_request(body.entity, body.action, "api")
 
 
 @router.post("/api/reject")
-async def api_reject(body: ConfirmIn, x_jarvis_key: str | None = Header(None)):
-    auth.require_dashboard(x_jarvis_key)
+async def api_reject(body: ConfirmIn, x_jarvis_key: str | None = Header(None), jarvis_device: str | None = Cookie(None)):
+    auth.require_dashboard(x_jarvis_key, jarvis_device)
     return await hub.do_reject(body.confirm_id, "dashboard")
 
 
 @router.post("/api/root/close")
-async def api_root_close(body: HostIn, x_jarvis_key: str | None = Header(None)):
-    auth.require_dashboard(x_jarvis_key)
+async def api_root_close(body: HostIn, x_jarvis_key: str | None = Header(None), jarvis_device: str | None = Cookie(None)):
+    auth.require_dashboard(x_jarvis_key, jarvis_device)
     return await asyncio.to_thread(shell.close, body.host, "dashboard")
 
 
@@ -54,13 +54,13 @@ async def api_test_voice(body: ConfirmIn, x_jarvis_key: str | None = Header(None
     """Solo in modalità test: simula la conferma vocale. Fuori dalla modalità test non esiste (404)."""
     if not settings.get().test_mode:
         raise HTTPException(status_code=404)
-    auth.require_dashboard(x_jarvis_key)
+    auth.require_dashboard(x_jarvis_key)            # solo con la chiave, mai col cookie
     return await hub.do_confirm(body.confirm_id, "voice", "test")
 
 
 @router.websocket("/ws")
 async def ws_endpoint(ws: WebSocket):
-    if not auth.dashboard_ok(ws.query_params.get("key", "")):
+    if not auth.ws_ok(ws):
         await ws.close(code=1008)
         return
     await ws.accept()

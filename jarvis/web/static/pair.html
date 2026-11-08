@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abbina il dispositivo</title>
+<style>
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #05080d; color: #cfe8ff; font: 18px system-ui, sans-serif; }
+form { display: grid; gap: 12px; padding: 16px; width: min(360px, 100% - 32px); }
+input, button { font: inherit; padding: 10px; border-radius: 6px; border: 1px solid #2a6f9e; background: #0b1520; color: inherit; }
+#code { font-size: 32px; letter-spacing: .3em; text-align: center; }
+button { background: #12324a; cursor: pointer; }
+#msg { min-height: 1.4em; }
+</style>
+</head>
+<body>
+<form id="f">
+  <h1>Abbina questo dispositivo</h1>
+  <label for="code">Codice mostrato nella dashboard</label>
+  <input id="code" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" required autofocus>
+  <label for="name">Nome del dispositivo</label>
+  <input id="name" value="kiosk" maxlength="40">
+  <button>Abbina</button>
+  <div id="msg" role="status"></div>
+</form>
+<script>
+document.getElementById('f').onsubmit = async ev => {
+  ev.preventDefault();
+  const r = await fetch('/api/devices/pair', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({code: document.getElementById('code').value, name: document.getElementById('name').value})});
+  if (r.ok) location.href = '/';
+  else document.getElementById('msg').textContent = 'Codice non valido o scaduto: chiedine uno nuovo dalla dashboard.';
+};
+</script>
+</body>
+</html>

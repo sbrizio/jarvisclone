@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from jarvis import actions, camera, ops, settings, shell
-from jarvis.brain import memory, web_search
+from jarvis.brain import deep, memory, web_search
 from jarvis.policy import confirmations
 from jarvis.voice import prompt, tools
 from jarvis.voice.confirm import VoiceConfirmer
@@ -63,6 +63,8 @@ BACKENDS = {
                 {"status": "error", "detail": SECRET}, (("lab", "t", "x"), {})),
     "cerca_memoria": ({"query": "ncpa"}, memory, "search", {"status": "ok", "state": [SECRET]}, (("ncpa",), {})),
     "cerca_web": ({"query": "meteo"}, web_search, "search", {"status": "ok", "state": SECRET}, (("meteo",), {})),
+    "approfondisci": ({"domanda": "perché", "contesto": "log"}, deep, "ask", {"status": "ok", "state": SECRET},
+                      (("perché", "log"), {})),
 }
 
 

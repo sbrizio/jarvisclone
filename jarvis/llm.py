@@ -12,9 +12,12 @@ from jarvis import audit, settings
 _cooldown: dict[str, float] = {}  # nome servizio -> istante fino a cui saltarlo
 
 
-def providers() -> list[dict]:
-    """Servizi configurati che hanno la chiave nel .env, nell'ordine della fila."""
-    return [p for p in (settings.get().llm.get("providers") or []) if os.environ.get(p.get("key_env", ""))]
+def providers(chain: str = "providers") -> list[dict]:
+    """Servizi configurati che hanno la chiave nel .env, nell'ordine della fila. Una fila diversa da "providers"
+    (es. deep_providers per approfondisci) finisce comunque con la fila normale: a quota finita si scende lì."""
+    cfg = settings.get().llm
+    items = (cfg.get(chain) or []) + ((cfg.get("providers") or []) if chain != "providers" else [])
+    return [p for p in items if os.environ.get(p.get("key_env", ""))]
 
 
 def status() -> dict[str, str]:
@@ -23,10 +26,10 @@ def status() -> dict[str, str]:
                         else f"in pausa ancora {int(_cooldown[p['name']] - now)}s") for p in providers()}
 
 
-def chat(messages, tools=None, max_tokens=400, need_vision=False):
+def chat(messages, tools=None, max_tokens=400, need_vision=False, chain="providers", timeout=30):
     """Restituisce (servizio, messaggio, usage). Solleva RuntimeError se nessuno risponde."""
     last = "nessun servizio configurato (mancano le chiavi nel .env?)"
-    for p in providers():
+    for p in providers(chain):
         now = time.time()
         if _cooldown.get(p["name"], 0) > now:
             last = f"{p['name']} in pausa"
@@ -41,7 +44,7 @@ def chat(messages, tools=None, max_tokens=400, need_vision=False):
             r = requests.post(p["base_url"].rstrip("/") + "/chat/completions",
                               headers={"Authorization": f"Bearer {os.environ[p['key_env']]}",
                                        "Content-Type": "application/json"},
-                              json=body, timeout=30)
+                              json=body, timeout=timeout)
         except requests.RequestException as e:
             _cooldown[p["name"]] = now + 300
             audit.timing(f"llm_{p['name']}_errore", time.time() - now)

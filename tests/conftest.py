@@ -19,7 +19,7 @@ if str(ROOT) not in sys.path:
 
 from jarvis import camera, events, llm, memory, ops, settings  # noqa: E402
 from jarvis.policy import confirmations  # noqa: E402
-from jarvis.web import hub  # noqa: E402
+from jarvis.web import devices, hub  # noqa: E402
 
 DASHBOARD_KEY = "chiave-dashboard-di-prova"
 CLIENT_KEY = "chiave-client-di-prova"
@@ -106,6 +106,7 @@ def jroot(tmp_path, monkeypatch):
 
     settings.reset()
     confirmations.clear()
+    devices.clear()
     llm.reset()
     events.clear()
     camera.reset()

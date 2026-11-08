@@ -1,5 +1,5 @@
 """Telecamera: accensione dalla dashboard e WebSocket della sorgente (/camsrc)."""
-from fastapi import APIRouter, Header, WebSocket
+from fastapi import APIRouter, Cookie, Header, WebSocket
 from pydantic import BaseModel
 
 from jarvis import camera, events
@@ -13,14 +13,14 @@ class CameraIn(BaseModel):
 
 
 @router.post("/api/camera")
-async def api_camera(body: CameraIn, x_jarvis_key: str | None = Header(None)):
-    auth.require_dashboard(x_jarvis_key)
+async def api_camera(body: CameraIn, x_jarvis_key: str | None = Header(None), jarvis_device: str | None = Cookie(None)):
+    auth.require_dashboard(x_jarvis_key, jarvis_device)
     return await camera.set_on(body.on, "dashboard")
 
 
 @router.websocket("/camsrc")
 async def camsrc_ws(ws: WebSocket):
-    if not auth.dashboard_ok(ws.query_params.get("key", "")):
+    if not auth.ws_ok(ws):
         await ws.close(code=1008)
         return
     await ws.accept()

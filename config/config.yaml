@@ -39,6 +39,22 @@ persona:
 
 llm:
   max_history: 8
+  # Strumento approfondisci: modelli gratuiti più capaci, provati l'8/11/2026 con la chiave vera. Esclusi: Gemini
+  # Pro e 4-argon (429, limite 0 nel piano gratuito), gemini-3.8-flash (timeout), gemini-3.7-flash (503).
+  # Finiti questi si scende nella fila "providers".
+  deep_providers:
+    - name: deep-mistral-large
+      base_url: https://api.mistral.ai/v1
+      key_env: MISTRAL_API_KEY
+      model: mistral-large-4
+    - name: deep-nemotron-ultra
+      base_url: https://openrouter.ai/api/v1
+      key_env: OPENROUTER_API_KEY
+      model: nvidia/nemotron-3-ultra-550b-a55b:free
+    - name: deep-gemini-flash
+      base_url: https://generativelanguage.googleapis.com/v1beta/openai
+      key_env: GEMINI_API_KEY
+      model: gemini-3.5-flash
   providers:                     # in ordine: finita la quota si passa al successivo
     - name: gemini-3.5-lite
       base_url: https://generativelanguage.googleapis.com/v1beta/openai

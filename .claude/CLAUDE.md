@@ -63,6 +63,8 @@ jarvis/
   voice/emergency.py       comandi semplici riconosciuti dal codice: solo letture e azioni low
   brain/memory.py          note in state/memory.json: nel prompt solo i titoli, niente segreti
   brain/web_search.py      ricerca DuckDuckGo: i risultati arrivano al modello marcati come dati
+  brain/deep.py            strumento approfondisci: domanda e contesto dopo redact, mai file, via llm.chat con la
+                           fila llm.deep_providers (poi la fila normale); risposta marcata da untrusted
   voice/session.py         una sessione per microfono: sveglia, sonno, audio, coda dell'eco; Gemini si collega solo da sveglio
   ha.py        client REST di Home Assistant: stato, servizi, meteo con previsioni a 4 giorni, catalogo
   actions.py   request_action(): rules -> confirmations -> execute (ha)
@@ -73,6 +75,8 @@ jarvis/
   camera.py    telecamera del browser: su richiesta, spegnimento automatico, snapshot
   web/         app.py (FastAPI, lifespan, filtro key=*** nei log), auth.py, hub.py (WebSocket, report,
                handle_request/do_confirm/do_reject), routes_actions.py, routes_client.py (Mark LV), routes_camera.py,
+               devices.py + routes_devices.py (dispositivi ricordati: cookie httpOnly 90 giorni, solo sha256 in
+               state/devices.json, revoca, codice di abbinamento per il kiosk su /pair),
                routes_voice.py (WebSocket /audio, un microfono alla volta; HUD su / e /api/hud),
                static/hud.html (HUD), static/voice.js (microfono e casse, usato da HUD e /voce)
 agent/make_installers.py   script bash dell'agente (identico al v1) + generatore installers/<host>.sh

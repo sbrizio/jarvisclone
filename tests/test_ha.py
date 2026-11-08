@@ -39,6 +39,13 @@ def test_luminosita_non_valida_negata(fake_ha):
     assert fake_ha.calls == []
 
 
+def test_script_turn_on_chiama_il_servizio(fake_ha, monkeypatch):
+    monkeypatch.setattr(rules, "risk_table", lambda: {"script.cast": "low"})
+    assert actions.request_action("script.cast", "turn_on", "voce")["status"] == "ok"
+    assert _posts(fake_ha)[0][1:3] == ("http://ha.test:8123/api/services/script/turn_on", {"entity_id": "script.cast"})
+    assert actions.request_action("script.cast", "turn_off", "voce")["status"] == "denied"
+
+
 def test_negata_nessuna_chiamata(fake_ha, actions_log):
     assert actions.request_action("switch.non_esiste", "turn_on", "api")["status"] == "denied"
     assert actions.request_action("sensor.cpu", "turn_on", "api")["status"] == "denied"

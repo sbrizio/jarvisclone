@@ -27,6 +27,7 @@ ALLOWED_ACTIONS = {
     "media_player": {"read", "turn_on", "turn_off", "media_play", "media_pause",
                      "media_next_track", "media_previous_track", "volume_up", "volume_down"},
     "vacuum": {"read", "start", "stop", "return_to_base"},
+    "script": {"turn_on"},
 }
 
 

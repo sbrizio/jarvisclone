@@ -94,3 +94,34 @@ def test_sezioni_che_non_sono_elenchi_si_ignorano():
     table = rules.load_risk_table({"defaults": [{"id": "light.x", "risk": "low"}], "nota": "testo",
                                    "luci": [{"id": "light.y", "risk": "low"}]})
     assert table == {"light.y": "low"}
+
+
+MEDIA_SCRIPT = {"media_player.tv": "low", "script.cast": "low"}
+
+
+@pytest.mark.parametrize("action", ["turn_on", "turn_off", "media_play", "media_pause", "volume_up", "volume_down",
+                                    "read"])
+def test_media_player_azioni_consentite(action):
+    assert rules.decide("media_player.tv", action, MEDIA_SCRIPT) == "allow"
+
+
+@pytest.mark.parametrize("action", ["play_media", "volume_set", "select_source", "press"])
+def test_media_player_altre_azioni_negate(action):
+    assert rules.decide("media_player.tv", action, MEDIA_SCRIPT) == "deny"
+
+
+def test_script_solo_turn_on():
+    assert rules.decide("script.cast", "turn_on", MEDIA_SCRIPT) == "allow"
+    for action in ("turn_off", "toggle", "reload", "read"):
+        assert rules.decide("script.cast", action, MEDIA_SCRIPT) == "deny"
+    assert rules.decide("script.altro", "turn_on", MEDIA_SCRIPT) == "deny"
+
+
+def test_entita_vere_nessun_opnsense_e_proxmox_con_i_livelli():
+    table = rules.load_risk_table(settings.load(ROOT).entities)
+    assert not [e for e in table if "opnsense" in e]
+    assert table["button.nodo1_start"] == table["button.nodo1_create_snapshot"] == "medium"
+    assert table["button.nodo1_stop"] == table["button.nodo1_riavvia"] == "high"
+    assert table["button.pve_shut_down"] == table["button.pve2_riavvia"] == "high"
+    assert table["script.cast_dashboard_al_nest"] == "low"
+    assert "button.nas_reboot" not in table and "button.stefanoserver_restart" not in table

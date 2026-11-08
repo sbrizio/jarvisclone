@@ -110,6 +110,10 @@ body.rooted #app { padding-top: 50px; }
   <div class="col">
     <section class="panel"><h2>Home Assistant</h2><dl class="kv" id="ha"></dl></section>
     <section class="panel grow"><h2>Terminale</h2><div id="term" class="scroll"></div></section>
+    <section class="panel"><h2>Dispositivi</h2>
+      <div class="btns"><button id="ricorda">Ricorda questo dispositivo</button><button id="abbina">Codice per il kiosk</button></div>
+      <div id="paircode" role="status"></div><div id="devices"></div>
+    </section>
     <section class="panel grow"><h2>Registro eventi</h2><div class="scroll"><ul id="log" aria-live="polite"></ul></div></section>
   </div>
 </div>
@@ -121,7 +125,8 @@ if (DISPLAY) document.body.classList.add('display');
 const store = {get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
                set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
                del(k) { try { localStorage.removeItem(k); } catch (e) {} }};
-let KEY = qs.get('key') || store.get('jk') || prompt('Chiave della dashboard') || '';
+// senza chiave vale il cookie del dispositivo ricordato; la chiave si chiede solo se il server dice di no
+let KEY = qs.get('key') || store.get('jk') || '';
 if (qs.has('key')) { store.set('jk', KEY); qs.delete('key'); history.replaceState(null, '', '/' + (qs.size ? '?' + qs : '')); }
 const $ = id => document.getElementById(id);
 const wsBase = () => (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
@@ -215,11 +220,15 @@ function addTerm(t) {
   while (box.children.length > 30) box.firstChild.remove();
   box.scrollTop = box.scrollHeight;
 }
-let filled = false;
+let filled = false, asked = false;
 async function refresh() {
   try {
     const r = await fetch('/api/hud', {headers: {'X-Jarvis-Key': KEY}});
-    if (r.status === 401) { store.del('jk'); addLog('error', 'Chiave rifiutata'); return; }
+    if (r.status === 401) {
+      store.del('jk');
+      if (!asked) { asked = true; const k = prompt('Chiave della dashboard (o abbina il dispositivo su /pair)'); if (k) { store.set('jk', k); location.reload(); } }
+      addLog('error', 'Chiave rifiutata'); return;
+    }
     if (!r.ok) return;
     const d = await r.json();
     hosts($('nodes'), d.nodes); hosts($('guests'), d.guests);
@@ -254,6 +263,32 @@ function events() {
   };
   ws.onclose = e => { if (e.code === 1008) addLog('error', 'Chiave rifiutata'); else setTimeout(events, 3000); };
 }
+async function loadDevices() {
+  const r = await fetch('/api/devices', {headers: {'X-Jarvis-Key': KEY}});
+  if (!r.ok) return;
+  const box = $('devices');
+  box.replaceChildren();
+  for (const d of await r.json()) {
+    const row = el('div', 'pend', `${d.name}${d.current ? ' (questo)' : ''} · scade ${new Date(d.expires * 1000).toLocaleDateString('it-IT')} `);
+    const b = el('button', 'no', 'Revoca');
+    b.onclick = async () => { await decide('/api/devices/revoke', {id: d.id}); loadDevices(); };
+    row.append(b);
+    box.append(row);
+  }
+}
+$('ricorda').onclick = async () => {
+  const name = prompt('Nome di questo dispositivo', 'pc') ;
+  if (name === null) return;
+  await decide('/api/devices/remember', {name});
+  loadDevices();
+};
+$('abbina').onclick = async () => {
+  const r = await fetch('/api/devices/pair-code', {method: 'POST', headers: {'X-Jarvis-Key': KEY}});
+  if (!r.ok) return addLog('error', 'Risposta del server: ' + r.status);
+  const c = await r.json();
+  $('paircode').textContent = `Sul kiosk apri /pair e inserisci ${c.code} (vale 5 minuti, una volta sola)`;
+};
+loadDevices();
 const voice = JarvisVoice({key: KEY, log: addLog, state: t => { $('stato').textContent = t; }, controls(on) {
   for (const id of ['parla', 'zitto', 'dormi']) $(id).disabled = !on;
   $('mic').textContent = on ? 'Spegni microfono' : 'Attiva microfono';

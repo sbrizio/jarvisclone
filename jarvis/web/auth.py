@@ -3,11 +3,16 @@
 DASHBOARD_KEY = la dashboard: vede, chiede e annulla; non conferma (le conferme sono solo a voce).
 CLIENT_KEY    = Mark LV: può confermare solo le medium, a voce, con il testo sentito che contiene "confermo".
 Se le due chiavi coincidono, l'accesso client resta chiuso: una chiave sola non deve aprire entrambi gli accessi.
+Al posto di DASHBOARD_KEY vale anche il cookie di un dispositivo ricordato (devices.py). Sui WebSocket il cookie vale
+solo se la pagina è la nostra (Origin uguale a Host): il browser manda i cookie anche da altri siti.
 """
 import os
 import secrets
+from urllib.parse import urlparse
 
-from fastapi import HTTPException
+from fastapi import HTTPException, WebSocket
+
+from jarvis.web import devices
 
 
 def _match(given: str | None, env_name: str) -> bool:
@@ -20,16 +25,23 @@ def keys_distinct() -> bool:
     return not (client and dash and secrets.compare_digest(client, dash))
 
 
-def dashboard_ok(key: str | None) -> bool:
-    return _match(key, "DASHBOARD_KEY")
+def dashboard_ok(key: str | None, device: str | None = None) -> bool:
+    return _match(key, "DASHBOARD_KEY") or devices.check(device)
+
+
+def ws_ok(ws: WebSocket) -> bool:
+    if _match(ws.query_params.get("key", ""), "DASHBOARD_KEY"):
+        return True
+    origin = urlparse(ws.headers.get("origin") or "").netloc
+    return bool(origin) and origin == ws.headers.get("host") and devices.check(ws.cookies.get(devices.COOKIE))
 
 
 def client_ok(key: str | None) -> bool:
     return keys_distinct() and _match(key, "CLIENT_KEY")
 
 
-def require_dashboard(key: str | None) -> None:
-    if not dashboard_ok(key):
+def require_dashboard(key: str | None, device: str | None = None) -> None:
+    if not dashboard_ok(key, device):
         raise HTTPException(status_code=401)
 
 

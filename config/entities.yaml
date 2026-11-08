@@ -38,6 +38,8 @@ prese_e_interruttori:
     risk: medium
   - id: switch.sonoff_100229daa8
     risk: medium
+  - id: switch.sonoff_100229daa8_led
+    risk: low
   - id: switch.pc_socket_1
     risk: high         # alimentazione del PC principale
 
@@ -52,9 +54,9 @@ alimentazione_server_e_nas:
     risk: high
 
 riavvii_e_spegnimenti:
-  - id: button.nas_reboot
+  - id: button.nas_reboot_2
     risk: high
-  - id: button.nas_shutdown
+  - id: button.nas_shutdown_2
     risk: high
   - id: button.pve_riavvia
     risk: high
@@ -63,8 +65,6 @@ riavvii_e_spegnimenti:
   - id: button.pve_shut_down
     risk: high
   - id: button.pve2_shut_down
-    risk: high
-  - id: button.stefanoserver_restart
     risk: high
 
 wake_on_lan:
@@ -78,10 +78,145 @@ musica_e_media:
     risk: low
   - id: media_player.smart_monitor_m5
     risk: low
+  - id: media_player.camera
+    risk: low
+  - id: media_player.m50d0320
+    risk: low
+  - id: media_player.smart_monitor_m5_2
+    risk: low
+  - id: media_player.spotify_stefanofabrizio
+    risk: low
+
+script:
+  - id: script.cast_dashboard_al_nest
+    risk: low
 
 robot_aspirapolvere:
   - id: vacuum.roborock_qv_35s
     risk: medium
+  - id: button.roborock_qv_35s_dopo_i_pasti
+    risk: low
+  - id: button.roborock_qv_35s_profonda
+    risk: low
+  - id: button.roborock_qv_35s_pulisci_bagno
+    risk: low
+  - id: button.roborock_qv_35s_pulisci_camera
+    risk: low
+  - id: button.roborock_qv_35s_pulizia_camera_bagno
+    risk: low
+  - id: button.roborock_qv_35s_pulizia_completa
+    risk: low
+  - id: button.roborock_qv_35s_pulizia_intensa
+    risk: low
+  - id: button.roborock_qv_35s_pulizia_zona_giorno
+    risk: low
+
+# Pulsanti Proxmox di VM e CT (opnsense escluso: non si ferma mai). start e snapshot medium, stop e riavvio high.
+proxmox_vm_e_ct:
+  - id: button.export_i_be739d86d83af592t_start
+    risk: medium
+  - id: button.export_i_be739d86d83af592t_create_snapshot
+    risk: medium
+  - id: button.export_i_be739d86d83af592t_stop
+    risk: high
+  - id: button.export_i_be739d86d83af592t_riavvia
+    risk: high
+  - id: button.homeassistant_start
+    risk: medium
+  - id: button.homeassistant_create_snapshot
+    risk: medium
+  - id: button.homeassistant_stop
+    risk: high
+  - id: button.homeassistant_riavvia
+    risk: high
+  - id: button.jarvis_start
+    risk: medium
+  - id: button.jarvis_create_snapshot
+    risk: medium
+  - id: button.jarvis_stop
+    risk: high
+  - id: button.jarvis_riavvia
+    risk: high
+  - id: button.jellyfin_start
+    risk: medium
+  - id: button.jellyfin_create_snapshot
+    risk: medium
+  - id: button.jellyfin_stop
+    risk: high
+  - id: button.jellyfin_riavvia
+    risk: high
+  - id: button.linuxserver_start
+    risk: medium
+  - id: button.linuxserver_create_snapshot
+    risk: medium
+  - id: button.linuxserver_stop
+    risk: high
+  - id: button.linuxserver_riavvia
+    risk: high
+  - id: button.musicassistant_start
+    risk: medium
+  - id: button.musicassistant_create_snapshot
+    risk: medium
+  - id: button.musicassistant_stop
+    risk: high
+  - id: button.musicassistant_riavvia
+    risk: high
+  - id: button.nagios_start
+    risk: medium
+  - id: button.nagios_create_snapshot
+    risk: medium
+  - id: button.nagios_stop
+    risk: high
+  - id: button.nagios_riavvia
+    risk: high
+  - id: button.nagios_dev_start
+    risk: medium
+  - id: button.nagios_dev_create_snapshot
+    risk: medium
+  - id: button.nagios_dev_stop
+    risk: high
+  - id: button.nagios_dev_riavvia
+    risk: high
+  - id: button.nodo1_start
+    risk: medium
+  - id: button.nodo1_create_snapshot
+    risk: medium
+  - id: button.nodo1_stop
+    risk: high
+  - id: button.nodo1_riavvia
+    risk: high
+  - id: button.nodo2_start
+    risk: medium
+  - id: button.nodo2_create_snapshot
+    risk: medium
+  - id: button.nodo2_stop
+    risk: high
+  - id: button.nodo2_riavvia
+    risk: high
+  - id: button.servizi_start
+    risk: medium
+  - id: button.servizi_create_snapshot
+    risk: medium
+  - id: button.servizi_stop
+    risk: high
+  - id: button.servizi_riavvia
+    risk: high
+  - id: button.ubuntuclean22_04_start
+    risk: medium
+  - id: button.ubuntuclean22_04_create_snapshot
+    risk: medium
+  - id: button.ubuntuclean22_04_stop
+    risk: high
+  - id: button.ubuntuclean22_04_riavvia
+    risk: high
+  - id: button.winser_start
+    risk: medium
+  - id: button.winser_create_snapshot
+    risk: medium
+  - id: button.winser_stop
+    risk: high
+  - id: button.winser_riavvia
+    risk: high
 
 stato_homelab_sola_lettura:
   - id: sensor.pve_cpu_usage

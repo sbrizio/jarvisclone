@@ -9,7 +9,7 @@ import time
 from typing import Callable
 
 from jarvis import audit, camera, events, ops, shell
-from jarvis.brain import memory, web_search
+from jarvis.brain import deep, memory, web_search
 from jarvis.policy.redact import redact
 from jarvis.policy.untrusted import untrusted
 from jarvis.voice.confirm import VoiceConfirmer
@@ -54,6 +54,9 @@ DECLARATIONS = [
           ["categoria", "titolo", "testo"], categoria=_S, titolo=_S, testo=_S),
     _decl("cerca_memoria", "Cerca nelle note. Vuoto: le più recenti.", [], query=_S),
     _decl("cerca_web", "Cerca sul web notizie o informazioni aggiornate.", ["query"], query=_S),
+    _decl("approfondisci", "Parere di un modello più capace, solo per problemi tecnici difficili o ricerche "
+          "complesse; mai per comandi o azioni. contesto: dati già raccolti (diagnosi, errori), senza segreti.",
+          ["domanda"], domanda=_S, contesto=_S),
 ]
 
 # Strumenti il cui risultato può contenere output dei server.
@@ -162,6 +165,8 @@ class ToolBox:
             return await asyncio.to_thread(memory.search, a.get("query", ""))
         if name == "cerca_web":
             return await asyncio.to_thread(web_search.search, redact(str(a.get("query", "")))[:200])
+        if name == "approfondisci":
+            return await asyncio.to_thread(deep.ask, str(a.get("domanda", "")), str(a.get("contesto", "")))
         if name == "dormi":
             self.on_sleep()
             return {"status": "ok"}

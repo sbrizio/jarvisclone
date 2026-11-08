@@ -16,6 +16,9 @@ L'HUD della fase 2 deve parlare questa lingua. Il v2 la implementa tutta.
 
 ## REST
 
+"dashboard" = `X-Jarvis-Key` (o `?key=` sui WebSocket) **oppure** il cookie di un dispositivo ricordato; sui
+WebSocket il cookie vale solo con `Origin` uguale a `Host`. `/api/test/voice` vuole sempre la chiave.
+
 | Metodo e percorso | Chiave | Corpo | Risposta |
 |---|---|---|---|
 | `GET /api/hud` (nuovo) | dashboard | | dati dei pannelli dell'HUD |
@@ -24,6 +27,11 @@ L'HUD della fase 2 deve parlare questa lingua. Il v2 la implementa tutta.
 | `POST /api/request` | dashboard | `{"entity","action"}` | esito (vedi sotto) |
 | `POST /api/reject` | dashboard | `{"confirm_id"}` | esito |
 | `POST /api/test/voice` | dashboard | `{"confirm_id"}` | solo con `JARVIS_TEST_MODE=1`, altrimenti 404; canale `voice` |
+| `POST /api/devices/remember` (nuovo) | dashboard | `{"name"}` | imposta il cookie `jarvis_device` (httpOnly, SameSite=Strict, 90 giorni) |
+| `GET /api/devices` (nuovo) | dashboard | | `[{"id","name","created","expires","current"}]` |
+| `POST /api/devices/revoke` (nuovo) | dashboard | `{"id"}` | `{"status":"ok"}` o 404 |
+| `POST /api/devices/pair-code` (nuovo) | dashboard | | `{"code","expires"}`: 6 cifre, 5 minuti, una volta, 5 tentativi |
+| `GET /pair`, `POST /api/devices/pair` (nuovo) | nessuna | `{"code","name"}` | pagina del kiosk; con il codice giusto imposta il cookie, altrimenti 403 |
 | `POST /api/camera` | dashboard | `{"on": bool}` | `{"status","state"}` o `{"status":"error","detail"}` |
 | `GET /api/catalog` | client | | `[{"id","name","state","risk","actions"}]` |
 | `POST /api/client/request` | client | `{"entity","action"}` | esito |
