@@ -54,7 +54,7 @@ Istanza di prova su :8001 con la chiave di prova; produzione riavviata su :8000 
 
 | Prova | Esito | Dettagli |
 |-------|-------|----------|
-| pytest | PASS |  test, nessuna rete reale |
+| pytest | PASS | 687 test, nessuna rete reale |
 | Mutazione, passata completa | 168 su 183 (91%) | `collaudo/mutazione.txt`; poi bersagli aggiunti (`devices.py`, `deep.py`, test dei dispositivi per `auth.py`) |
 | Mutazione dopo i test nuovi | 115 su 120 (95%) | auth, devices, deep, shell. Restano shell.py:128/131/224 (come il 6-7) e due innocue in devices.py (`mkdir`, `ensure_ascii`) |
 | HUD alle tre misure | PASS | console pulita, pannello Dispositivi visibile |
