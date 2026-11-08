@@ -1,22 +1,24 @@
-25 / 177
-50 / 177
-SOPRAVVISSUTO jarvis/voice/confirm.py:42 and/or
-SOPRAVVISSUTO jarvis/voice/confirm.py:81 if mai vero
-75 / 177
-SOPRAVVISSUTO jarvis/voice/confirm.py:120 vero/falso
-SOPRAVVISSUTO jarvis/voice/confirm.py:134 vero/falso
-SOPRAVVISSUTO jarvis/voice/confirm.py:55 vero/falso
+25 / 183
+50 / 183
+SOPRAVVISSUTO jarvis/voice/confirm.py:44 and/or
+75 / 183
 SOPRAVVISSUTO jarvis/voice/confirm.py:57 vero/falso
-SOPRAVVISSUTO jarvis/voice/confirm.py:66 vero/falso
-SOPRAVVISSUTO jarvis/voice/confirm.py:80 vero/falso
-SOPRAVVISSUTO jarvis/voice/confirm.py:82 vero/falso
-100 / 177
-125 / 177
-150 / 177
-SOPRAVVISSUTO jarvis/shell.py:224 and/or
+SOPRAVVISSUTO jarvis/voice/confirm.py:59 vero/falso
+SOPRAVVISSUTO jarvis/voice/confirm.py:68 vero/falso
+SOPRAVVISSUTO jarvis/voice/confirm.py:86 vero/falso
+SOPRAVVISSUTO jarvis/voice/confirm.py:88 vero/falso
+100 / 183
+125 / 183
+150 / 183
+SOPRAVVISSUTO jarvis/shell.py:145 and/or
+SOPRAVVISSUTO jarvis/shell.py:148 and/or
+SOPRAVVISSUTO jarvis/shell.py:223 and/or
 SOPRAVVISSUTO jarvis/shell.py:128 and/or
 SOPRAVVISSUTO jarvis/shell.py:131 and/or
 SOPRAVVISSUTO jarvis/shell.py:224 and/or
-175 / 177
-uccisi 164 su 177: 92%
-dopo i 3 test nuovi, ripetuta su jarvis/voice/confirm.py: uccisi 36 su 42 (prima 33); totale 167 su 177: 94%
+175 / 183
+SOPRAVVISSUTO jarvis/web/auth.py:36 and/or
+SOPRAVVISSUTO jarvis/web/auth.py:36 confronto
+SOPRAVVISSUTO jarvis/web/auth.py:35 and/or
+uccisi 168 su 183: 91%
+FINE

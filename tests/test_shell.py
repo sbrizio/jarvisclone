@@ -332,3 +332,17 @@ def test_terminale_anche_per_limited(ssh, monkeypatch):
     shell.run_command("nodo1", "limited", "rm x")
     rows = [m for m in seen if m["type"] == "terminal"]
     assert [(r["ok"], r["output"]) for r in rows] == [(True, "fatto"), (False, "guasto")]
+
+
+def test_il_registro_dice_chi_ha_confermato_non_chi_ha_chiesto(ssh, actions_log, monkeypatch):
+    seen = []
+    monkeypatch.setattr(events, "publish_threadsafe", lambda m: seen.append(m) or True)
+    cid = shell.connect("nodo1", "root", by="mark-lv")["confirm_id"]
+    confirmations.confirm(cid, "voice", "voce")
+    confirmations.confirm(cid, "voice", "voce")
+    assert any("ROOT_OPEN nodo1:root sessione by=voce" in line for line in actions_log())
+    cid = shell.run_command("nodo1", "root", "reboot", by="mark-lv")["confirm_id"]
+    confirmations.confirm(cid, "voice", "voce")
+    confirmations.confirm(cid, "voice", "voce")
+    assert any(" OK nodo1:root reboot by=voce" in line for line in actions_log())
+    assert not [m for m in seen if m.get("source") == "ops"]     # ha confermato la voce: il modello lo sa già

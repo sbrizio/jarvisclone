@@ -47,3 +47,20 @@ Il giro completo ne aveva lasciati 13. Tre scoprivano veri buchi nei test (non n
 - `voice/confirm.py` 42: l'orologio di default.
 - `shell.py` 128, 131: testo di un messaggio.
 - `shell.py` 224 (due): autore passato all'avviso per la voce, non al registro.
+
+## Ripetizione dell'8 novembre 2026 (conferme solo a voce, dispositivi, approfondisci)
+
+Istanza di prova su :8001 con la chiave di prova; produzione riavviata su :8000 con lo stesso codice.
+
+| Prova | Esito | Dettagli |
+|-------|-------|----------|
+| pytest | PASS |  test, nessuna rete reale |
+| Mutazione, passata completa | 168 su 183 (91%) | `collaudo/mutazione.txt`; poi bersagli aggiunti (`devices.py`, `deep.py`, test dei dispositivi per `auth.py`) |
+| Mutazione dopo i test nuovi | 115 su 120 (95%) | auth, devices, deep, shell. Restano shell.py:128/131/224 (come il 6-7) e due innocue in devices.py (`mkdir`, `ensure_ascii`) |
+| HUD alle tre misure | PASS | console pulita, pannello Dispositivi visibile |
+| Voce end-to-end (E.2) | PASS | wake word, 122400 byte, sveglia → primo audio 3,0 s, `primo_audio` 1,28 s |
+| Live a caldo (E.3) | PASS | fredda 0,84 s, calda 0,93 s |
+| Abbinamento kiosk reale | PASS | codice sbagliato 403, cookie HttpOnly 90 giorni SameSite=Strict, riuso del codice 403, revoca → 401 |
+| approfondisci con la chiave vera | PASS | `deep-mistral-large` (mistral-large-4), 16 s |
+
+Non ripetuta: la durata di 30 minuti (E.6). Le conferme vocali doppie sono provate solo con i finti.

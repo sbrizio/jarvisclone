@@ -19,7 +19,9 @@ TARGETS = {
     "jarvis/policy/untrusted.py": ["tests/test_data_filters.py"],
     "jarvis/voice/confirm.py": ["tests/test_voice_confirm.py"],
     "jarvis/shell.py": ["tests/test_shell.py"],
-    "jarvis/web/auth.py": ["tests/test_web.py"],
+    "jarvis/web/auth.py": ["tests/test_web.py", "tests/test_devices.py"],
+    "jarvis/web/devices.py": ["tests/test_devices.py"],
+    "jarvis/brain/deep.py": ["tests/test_deep.py"],
 }
 COMPARE = {ast.Eq: ast.NotEq, ast.NotEq: ast.Eq, ast.Lt: ast.GtE, ast.GtE: ast.Lt, ast.Gt: ast.LtE, ast.LtE: ast.Gt,
            ast.In: ast.NotIn, ast.NotIn: ast.In, ast.Is: ast.IsNot, ast.IsNot: ast.Is}

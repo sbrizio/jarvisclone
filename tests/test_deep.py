@@ -60,10 +60,17 @@ def test_nessun_modello(monkeypatch):
 
 
 def test_risposta_a_pezzi_dei_modelli_che_ragionano(monkeypatch):
-    content = [{"type": "thinking", "thinking": [{"type": "text", "text": "penso"}]}, {"type": "text", "text": "391"}]
+    content = [{"type": "thinking", "thinking": [{"type": "text", "text": "penso"}]},
+               {"type": "reasoning", "text": "ragiono"}, {"type": "text", "text": "391"}]
     monkeypatch.setattr(llm, "chat", Chat(("mistral", {"content": content}, {})))
     res = deep.ask("17*23?")
-    assert "391" in res["state"] and "penso" not in res["state"]
+    assert "391" in res["state"] and "penso" not in res["state"] and "ragiono" not in res["state"]
+
+
+def test_risposta_vuota(monkeypatch):
+    for content in ("  ", None, [{"type": "thinking", "thinking": []}]):
+        monkeypatch.setattr(llm, "chat", Chat(("forte", {"content": content}, {})))
+        assert deep.ask("x") == {"status": "error", "detail": "forte: risposta vuota"}
 
 
 def test_quota_finita_passa_al_successivo(monkeypatch, jroot):
