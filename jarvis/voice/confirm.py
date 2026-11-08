@@ -4,10 +4,12 @@ conferma_vocale(codice) conferma sul canale "voice" SOLO se:
   1. c'è UNA sola azione in attesa e il codice è il suo (con due o più: "ambiguous", si chiede quale annullare);
   2. una frase di Stefano inizia DOPO l'ultimo cambiamento dell'elenco delle attese (così un "confermo" detto quando
      le attese erano due non vale per quella rimasta dopo un annullamento);
-  3. quella frase non inizia mentre Jarvis parla, né entro `margin` secondi (0,5) dalla fine del suo audio;
+  3. quella frase non inizia mentre Jarvis parla, né entro `margin` secondi (0,5) dalla fine del suo audio, e inizia
+     dopo che Jarvis ha parlato dall'ultimo cambiamento (ha letto l'azione, o per la seconda conferma l'ha ripetuta);
   4. la frase contiene "confermo" e nessun rifiuto (policy/phrases.py);
   5. se la frase non è ancora trascritta si aspetta al massimo `late_wait` secondi (1,5), poi "not_confirmed".
-Le azioni high ricevono solo il canale voce: serve ancora la dashboard (lo garantisce policy/confirmations.py).
+Le azioni high chiedono due conferme: la prima cambia l'elenco (policy/confirmations.py), quindi la seconda vale solo
+per una frase nuova, detta dopo che Jarvis ha ripetuto l'azione. Una frase sola non conferma mai due volte.
 
 Eco: se "confermo" compare nella trascrizione di JARVIS (output_transcription), il rischio di eco è reale: tutte le
 attese vengono annullate e il registro scrive ECHO_CONFERMO.
@@ -28,7 +30,7 @@ LATE_WAIT = 1.5
 POLL = 0.1
 
 # motivi per cui una conferma non passa, dal più al meno informativo (finisce nel registro, mai il testo)
-_REASONS = ("rifiuto", "durante_jarvis", "parola_simile", "nessun_confermo", "nessuna_trascrizione",
+_REASONS = ("rifiuto", "durante_jarvis", "prima_di_jarvis", "parola_simile", "nessun_confermo", "nessuna_trascrizione",
             "nessuna_frase")
 
 
@@ -75,6 +77,10 @@ class VoiceConfirmer:
             if self.timeline.blocked_by_jarvis(u.start, self.margin):
                 if phrases.YES.search(text):
                     found.add("durante_jarvis")
+                continue
+            if not self.timeline.jarvis_spoke_between(since, u.start):
+                if phrases.YES.search(text):
+                    found.add("prima_di_jarvis")
                 continue
             if phrases.is_confirmation(text):
                 return True, {"status": "confirm", "confirm_id": p["confirm_id"]}, ""

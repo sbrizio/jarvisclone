@@ -1,6 +1,6 @@
 """Modalità di emergenza: comandi semplici riconosciuti dal codice quando tutta la catena LLM è esaurita.
 
-Solo letture e azioni low. Nessuna conferma a voce: quello che chiede conferma va alla dashboard, e non si tocca.
+Solo letture e azioni low. Nessuna conferma: senza il cervello quello che chiede conferma non si tocca.
 """
 import re
 
@@ -12,7 +12,7 @@ STATUS = ("stato", "come sta", "com'è messo", "come è messo", "funziona")
 _IGNORE = {"switch", "smart", "plug", "socket", "sonoff", "t34", "del", "della", "dei", "il", "la", "le", "i", "lo",
            "sul", "su", "nel", "di", "e", "1"}
 HELP = "Il cervello è a riposo: capisco solo luci, prese e stato dei server."
-DASHBOARD = "Questo chiede una conferma: usa la dashboard."
+NEEDS_CONFIRM = "Questo chiede una conferma a voce: riprova quando la voce completa è tornata."
 
 
 def _stems(text: str) -> set[str]:
@@ -46,7 +46,7 @@ def answer(text: str) -> str:
         if eid is None:
             return "Non ho capito quale. " + HELP
         if rules.decide(eid, action) != "allow":
-            return DASHBOARD
+            return NEEDS_CONFIRM
         res = actions.request_action(eid, action, "emergenza")
         return "Fatto." if res.get("status") == "ok" else "Non ci sono riuscito."
     if any(w in low for w in STATUS):

@@ -13,11 +13,8 @@ GIORNI = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato",
 
 
 def _entities() -> str:
-    by: dict[str, list[str]] = {}
-    for eid in rules.risk_table():
-        domain, name = eid.split(".", 1)
-        by.setdefault(domain, []).append(name)
-    return "\n".join(f"{d}: {', '.join(v)}" for d, v in by.items())
+    # id completi: con "light: luci_camera" il modello passava "luci_camera" e rules.decide negava
+    return ", ".join(rules.risk_table())
 
 
 def build() -> str:

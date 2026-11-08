@@ -96,6 +96,10 @@ class Timeline:
         """True se l'istante t cade mentre Jarvis parla o entro `margin` secondi dalla fine del suo audio."""
         return any(sp.start <= t < sp.end + margin for sp in self.jarvis)
 
+    def jarvis_spoke_between(self, since: float, t: float) -> bool:
+        """True se Jarvis ha finito di parlare dopo `since` e prima di t (ha letto l'azione o l'ha ripetuta)."""
+        return any(since < sp.end <= t for sp in self.jarvis)
+
     # ---------------- Stefano ----------------
 
     def _open(self) -> Utterance | None:

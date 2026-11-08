@@ -98,7 +98,7 @@ def test_service_restart_high_serve_doppia_conferma(ssh, actions_log):
     assert ssh.calls == []
     assert confirmations.confirm(r["confirm_id"], "voice", "voce")["status"] == "waiting"
     assert ssh.calls == []
-    res = confirmations.confirm(r["confirm_id"], "visual", "dashboard")
+    res = confirmations.confirm(r["confirm_id"], "voice", "voce")
     assert res["status"] == "ok"
     assert ssh.lines == ["service-restart ncpa"]
     log = actions_log()
@@ -109,7 +109,7 @@ def test_service_restart_high_serve_doppia_conferma(ssh, actions_log):
 def test_unschedule_medium(ssh):
     r = ops.server_op("nodo1", "unschedule-script", "pulizia")
     assert r["risk"] == "medium"
-    confirmations.confirm(r["confirm_id"], "visual", "dashboard")
+    confirmations.confirm(r["confirm_id"], "voice", "voce")
     assert ssh.lines == ["unschedule-script pulizia"]
 
 
@@ -143,10 +143,14 @@ def test_proponi_script(ssh, jroot):
     item = confirmations.list_pending()[0]
     assert f"sha256 {sha}" in item["detail"] and content in item["detail"]
     assert (jroot / "logs" / "scripts" / f"nodo1-pulizia-{sha[:8]}.sh").read_text() == content
+    # al modello (e quindi a voce) solo scopo e sha256 breve; il testo completo resta in dashboard e nel registro
+    assert r["scopo"] == "pulisce /tmp" and r["sha256"] == sha[:8]
+    assert "echo ciao" not in str(r)
     assert ssh.calls == []
 
+    assert confirmations.confirm(r["confirm_id"], "voice", "voce")["status"] == "waiting"
+    assert ssh.calls == []                                      # una conferma sola non installa
     confirmations.confirm(r["confirm_id"], "voice", "voce")
-    confirmations.confirm(r["confirm_id"], "visual", "dashboard")
     assert ssh.lines == [f"install-script pulizia {sha}"]
     assert ssh.calls[0]["input"] == content
 
@@ -158,7 +162,7 @@ def test_pianifica_script(ssh):
     r = ops.schedule_script("nodo1", "pulizia", 3, 5)
     assert r["risk"] == "high" and r["entity"] == "nodo1: pianifica pulizia ogni giorno alle 03:05"
     confirmations.confirm(r["confirm_id"], "voice", "voce")
-    confirmations.confirm(r["confirm_id"], "visual", "dashboard")
+    confirmations.confirm(r["confirm_id"], "voice", "voce")
     assert ssh.lines == ["schedule-script pulizia 5 3"]     # l'agente vuole minuto poi ora
 
 

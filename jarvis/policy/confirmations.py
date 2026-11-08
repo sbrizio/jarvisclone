@@ -1,8 +1,10 @@
 """Azioni in attesa di conferma: per Home Assistant e per le operazioni sui server.
 
-Regole (identiche al v1):
-  - medium: basta UNA conferma, voce oppure dashboard ("visual")
-  - high:   servono ENTRAMBE, voce E dashboard
+Regole:
+  - le conferme arrivano solo a voce (canale "voice"); la dashboard serve a vedere e ad annullare
+  - medium: basta UNA conferma a voce
+  - high:   servono DUE conferme a voce separate. Dopo la prima l'elenco risulta cambiato (last_change), così la
+            seconda vale solo per una frase iniziata dopo: una frase sola non può confermare due volte
   - ogni attesa scade (confirm_timeout_seconds, o ttl indicato); scaduta = da richiedere da capo
   - un rischio diverso da medium/high viene trattato come high (per sicurezza)
 
@@ -16,7 +18,8 @@ from typing import Callable
 
 from jarvis import audit, settings
 
-CHANNELS = ("voice", "visual")
+CHANNELS = ("voice",)
+NEEDED = {"medium": 1, "high": 2}
 
 _lock = threading.Lock()
 _pending: dict[str, dict] = {}
@@ -53,7 +56,7 @@ def add(entity: str, action: str, risk: str, by: str, run: Callable[[str], dict]
         cid = _new_id()
         _pending[cid] = {"entity": entity, "action": action, "risk": risk, "by": by,
                          "created": now, "expires": now + (ttl or settings.get().confirm_ttl),
-                         "got": set(), "run": run, "detail": detail}
+                         "got": [], "run": run, "detail": detail}
         _touch(now)
     audit.log(entity, action, by, "PENDING")
     return {"entity": entity, "action": action, "status": "needs_confirmation",
@@ -64,8 +67,8 @@ def list_pending() -> list[dict]:
     with _lock:
         _purge()
         return [{"confirm_id": cid, "entity": p["entity"], "action": p["action"],
-                 "risk": p["risk"], "expires": p["expires"], "got": sorted(p["got"]),
-                 "needs": "both" if p["risk"] == "high" else "one",
+                 "risk": p["risk"], "expires": p["expires"], "got": list(p["got"]),
+                 "needs": NEEDED[p["risk"]],
                  "detail": p.get("detail", "")}
                 for cid, p in _pending.items()]
 
@@ -78,11 +81,11 @@ def get(cid: str) -> dict | None:
         if not p:
             return None
         return {"confirm_id": cid, "entity": p["entity"], "action": p["action"], "risk": p["risk"],
-                "created": p["created"], "expires": p["expires"], "got": sorted(p["got"])}
+                "created": p["created"], "expires": p["expires"], "got": list(p["got"])}
 
 
 def confirm(cid: str, channel: str, by: str) -> dict:
-    """channel: 'voice' o 'visual'. high richiede entrambi, medium uno solo."""
+    """channel: solo 'voice'. high richiede due conferme, medium una."""
     if channel not in CHANNELS:
         return {"status": "error", "detail": "canale non valido", "confirm_id": cid}
     with _lock:
@@ -90,12 +93,13 @@ def confirm(cid: str, channel: str, by: str) -> dict:
         p = _pending.get(cid)
         if not p:
             return {"status": "expired", "confirm_id": cid}
-        p["got"].add(channel)
+        p["got"].append(channel)
         base = {"entity": p["entity"], "action": p["action"], "confirm_id": cid}
-        if p["risk"] == "high" and p["got"] != set(CHANNELS):
-            missing = sorted(set(CHANNELS) - p["got"])
-            audit.log(p["entity"], p["action"], by, f"CONFIRM_{channel.upper()}")
-            return {**base, "status": "waiting", "missing": missing}
+        if len(p["got"]) < NEEDED[p["risk"]]:
+            _touch()   # la seconda conferma deve venire da una frase iniziata da qui in poi
+            audit.log(p["entity"], p["action"], by, f"CONFIRM_VOICE_{len(p['got'])}")
+            return {**base, "status": "waiting", "missing": ["voice"], "got": list(p["got"]), "needs": NEEDED[p["risk"]],
+                    "detail": "Prima conferma ricevuta. Ripeti l'azione in breve e chiedi la seconda conferma."}
         _pending.pop(cid)
         _touch()
     audit.log(p["entity"], p["action"], by, "CONFIRMED")

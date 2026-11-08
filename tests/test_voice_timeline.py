@@ -92,12 +92,14 @@ def test_clean_e_doppioni():
     assert t.raw == "Ok, confermo" and t.text == "Ok, confermo"
 
 
-def test_last_change_si_muove_solo_quando_cambia_l_elenco():
+def test_last_change_si_muove_con_l_elenco_e_con_la_prima_conferma_high():
     cid = confirmations.add("x", "y", "high", "voce", lambda by: {"status": "ok"})["confirm_id"]
     t1 = confirmations.last_change()
     assert t1 > 0
-    confirmations.confirm(cid, "voice", "voce")          # canale aggiunto, elenco uguale
+    confirmations.list_pending()                         # leggere non cambia niente
     assert confirmations.last_change() == t1
+    confirmations.confirm(cid, "voice", "voce")          # prima conferma: la seconda deve venire da una frase nuova
+    assert confirmations.last_change() >= t1
     confirmations.reject(cid, "voce")
     assert confirmations.last_change() >= t1
     assert confirmations.reject(cid, "voce")["status"] == "expired"

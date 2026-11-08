@@ -101,7 +101,7 @@ def test_429_riserva_emergenza():
 
 def test_emergenza_non_conferma_niente(fake_ha):
     from jarvis.voice import emergency
-    assert emergency.answer("accendi switch media") == emergency.DASHBOARD
+    assert emergency.answer("accendi switch media") == emergency.NEEDS_CONFIRM
     assert confirmations.list_pending() == []
 
 

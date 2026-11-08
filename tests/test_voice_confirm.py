@@ -356,16 +356,55 @@ def test_16_medium_basta_la_voce(scene):
     assert scene.confirm(cid)["status"] == "ok"
 
 
-def test_16_high_serve_anche_la_dashboard(scene):
+def test_16_high_doppia_conferma_a_voce(scene):
     cid = scene.pending("button.riavvia", "press", "high")
-    scene.jarvis(2.0)
+    scene.jarvis(3.0)                                           # Jarvis legge l'azione precisa
     scene.stefano("confermo")
     w = scene.confirm(cid)
-    assert w["status"] == "waiting" and w["missing"] == ["visual"]
-    assert scene.confirm(cid)["status"] == "waiting"            # ripetere la voce non basta
+    assert w["status"] == "waiting" and w["missing"] == ["voice"] and got(cid) == ["voice"]
     assert scene.runs[cid].calls == []
-    assert confirmations.confirm(cid, "visual", "dashboard")["status"] == "ok"
-    assert scene.runs[cid].calls == ["dashboard"]
+    scene.jarvis(1.5)                                           # ripetizione breve
+    scene.stefano("confermo")
+    assert scene.confirm(cid) == {"status": "ok", "by": "voce"}
+    assert scene.runs[cid].calls == ["voce"]
+
+
+def test_16_high_una_sola_frase_non_conferma_due_volte(scene, actions_log):
+    """Sessione finta: il modello chiama conferma_vocale due volte di fila sulla stessa frase."""
+    cid = scene.pending("button.riavvia", "press", "high")
+    scene.jarvis(3.0)
+    scene.stefano("confermo, confermo")
+    assert scene.confirm(cid)["status"] == "waiting"
+    assert scene.confirm(cid)["status"] == "not_confirmed"      # stessa frase: iniziata prima della prima conferma
+    assert scene.confirm(cid)["status"] == "not_confirmed"
+    assert got(cid) == ["voice"] and scene.runs[cid].calls == []
+
+
+def test_16_high_seconda_conferma_senza_ripetizione_di_jarvis(scene, actions_log):
+    cid = scene.pending("button.riavvia", "press", "high")
+    scene.jarvis(3.0)
+    scene.stefano("confermo")
+    assert scene.confirm(cid)["status"] == "waiting"
+    scene.stefano("confermo", after=1.0)                        # frase nuova, ma Jarvis non ha ripetuto l'azione
+    assert scene.confirm(cid)["status"] == "not_confirmed"
+    assert actions_log()[-1].endswith("VOICE_NOT_CONFIRMED button.riavvia press by=voce:prima_di_jarvis")
+    assert scene.runs[cid].calls == []
+
+
+def test_16_prima_conferma_prima_che_jarvis_legga_l_azione(scene):
+    cid = scene.pending()
+    scene.stefano("confermo")                                   # Jarvis non ha ancora detto cosa farà
+    assert scene.confirm(cid)["status"] == "not_confirmed"
+    assert scene.runs[cid].calls == []
+
+
+def test_16_echo_dopo_la_prima_conferma_annulla_l_high(scene):
+    cid = scene.pending("button.riavvia", "press", "high")
+    scene.jarvis(3.0)
+    scene.stefano("confermo")
+    assert scene.confirm(cid)["status"] == "waiting"
+    scene.vc.jarvis_text("Dimmi confermo per procedere")        # Jarvis pronuncia la parola: si annulla tutto
+    assert confirmations.get(cid) is None and scene.runs[cid].calls == []
 
 
 # ---------------- Annullamento a voce ----------------
@@ -373,10 +412,10 @@ def test_16_high_serve_anche_la_dashboard(scene):
 def test_20_annulla_solo_quella(scene):
     a = scene.pending()
     b = scene.pending("button.riavvia", "press", "high")
-    confirmations.confirm(b, "visual", "dashboard")              # b ha già il canale dashboard
+    confirmations.confirm(b, "voice", "voce")              # b ha già la prima conferma
     assert scene.vc.cancel(a)["status"] == "rejected"
     assert confirmations.get(a) is None
-    assert got(b) == ["visual"]
+    assert got(b) == ["voice"]
 
 
 def test_21_il_confermo_detto_prima_dell_annullamento_non_vale(scene):
@@ -443,14 +482,14 @@ def test_25_annulla_con_una_sola_attesa_senza_confermo(scene):
     assert scene.runs[cid].calls == []
 
 
-def test_21_anche_una_conferma_dalla_dashboard_azzera_i_vecchi_confermo(scene):
+def test_21_anche_una_conferma_da_mark_lv_azzera_i_vecchi_confermo(scene):
     a = scene.pending()
     b = scene.pending("switch.alta", "turn_off", "medium")
     scene.jarvis(2.0)
     scene.stefano("confermo")                                   # due attese: ambiguous
     assert scene.confirm(a)["status"] == "ambiguous"
     scene.c.advance(1.0)
-    assert confirmations.confirm(a, "visual", "dashboard")["status"] == "ok"   # a parte dalla dashboard
+    assert confirmations.confirm(a, "voice", "mark-lv-voice")["status"] == "ok"   # a parte da Mark LV
     assert scene.confirm(b)["status"] == "not_confirmed"        # il "confermo" di prima non vale per b
     assert scene.runs[b].calls == []
 

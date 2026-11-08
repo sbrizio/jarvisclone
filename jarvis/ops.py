@@ -172,8 +172,10 @@ def propose_script(host: str, name: str, description: str, content: str, by: str
     def run(_confirmed_by=None):
         return _run(host, f"install-script {name} {sha}", label, 60, False, stdin=content)
 
-    return confirmations.add(label, "install-script", "high", by, run,
-                             detail=f"{description}\nsha256 {sha}\n\n{content}", ttl=300)
+    # a voce Jarvis legge solo scopo e sha256 breve; il testo completo resta in dashboard (detail) e in logs/scripts
+    res = confirmations.add(label, "install-script", "high", by, run,
+                            detail=f"{description}\nsha256 {sha}\n\n{content}", ttl=300)
+    return {**res, "scopo": description[:200], "sha256": sha[:8]}
 
 
 def schedule_script(host: str, name: str, hour, minute, by: str = "voce") -> dict:

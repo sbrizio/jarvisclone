@@ -47,7 +47,7 @@ body.awake #pulse { stroke: var(--gold); }
 button { font: inherit; font-size: 13px; color: var(--text); background: #0b2736; border: 1px solid var(--line); padding: 6px 12px; border-radius: 2px; cursor: pointer; }
 button:hover { border-color: var(--cyan); } button:disabled { opacity: .4; cursor: default; }
 button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-button.yes { border-color: var(--ok); color: var(--ok); } button.no { border-color: var(--red); color: var(--red); }
+button.no { border-color: var(--red); color: var(--red); }
 .pend { border: 1px solid var(--gold); padding: 7px 9px; margin-bottom: 7px; }
 .pend pre { max-height: 7em; overflow: auto; }
 .empty { color: var(--dim); }
@@ -180,12 +180,12 @@ function setPending(items) {
   if (!items.length) box.append(el('div', 'empty', 'Nessuna azione in attesa'));
   for (const p of items) {
     const d = el('div', 'pend'), left = Math.max(0, Math.round(p.expires - Date.now() / 1000));
-    d.append(el('div', '', `${p.entity} · ${p.action} · rischio ${p.risk}${p.got.length ? ' · già: ' + p.got.join(', ') : ''} · ${left} s`));
+    d.append(el('div', '', `${p.entity} · ${p.action} · rischio ${p.risk}${p.got.length ? ` · conferme a voce ${p.got.length}/${p.needs}` : ''} · ${left} s`));
     if (p.detail) d.append(el('pre', '', p.detail));
-    const ok = el('button', 'yes', 'Conferma'), no = el('button', 'no', 'Annulla');
-    ok.onclick = () => decide('/api/confirm', {confirm_id: p.confirm_id});
+    // si conferma solo a voce: qui si vede e si annulla
+    const no = el('button', 'no', 'Annulla');
     no.onclick = () => decide('/api/reject', {confirm_id: p.confirm_id});
-    d.append(ok, document.createTextNode(' '), no);
+    d.append(no);
     box.append(d);
   }
 }

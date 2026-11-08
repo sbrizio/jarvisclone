@@ -1,4 +1,5 @@
-"""API della dashboard: richieste, conferme, rifiuti e WebSocket degli eventi."""
+"""API della dashboard: richieste, rifiuti e WebSocket degli eventi. La dashboard non conferma: le conferme sono solo a
+voce (voice/confirm.py); qui si vede e si annulla."""
 import asyncio
 
 from fastapi import APIRouter, Header, HTTPException, WebSocket, WebSocketDisconnect
@@ -34,12 +35,6 @@ async def health():
 async def api_request(body: ActionIn, x_jarvis_key: str | None = Header(None)):
     auth.require_dashboard(x_jarvis_key)
     return await hub.handle_request(body.entity, body.action, "api")
-
-
-@router.post("/api/confirm")
-async def api_confirm(body: ConfirmIn, x_jarvis_key: str | None = Header(None)):
-    auth.require_dashboard(x_jarvis_key)
-    return await hub.do_confirm(body.confirm_id, "visual", "dashboard")
 
 
 @router.post("/api/reject")

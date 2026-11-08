@@ -35,9 +35,9 @@ def all_states() -> dict[str, dict]:
     return {s["entity_id"]: s for s in r.json()}
 
 
-def call_service(domain: str, service: str, entity_id: str) -> None:
+def call_service(domain: str, service: str, entity_id: str, data: dict | None = None) -> None:
     r = requests.post(_url(f"/api/services/{domain}/{service}"), headers=_headers(),
-                      json={"entity_id": entity_id}, timeout=10)
+                      json={"entity_id": entity_id, **(data or {})}, timeout=10)
     r.raise_for_status()
 
 

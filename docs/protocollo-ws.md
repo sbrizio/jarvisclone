@@ -22,13 +22,12 @@ L'HUD della fase 2 deve parlare questa lingua. Il v2 la implementa tutta.
 | `POST /api/root/close` (nuovo) | dashboard | `{"host"}` | chiude la sessione root |
 | `GET /api/health` (nuovo nel v2) | nessuna | | `{"status":"ok","jarvis":"v2"}` |
 | `POST /api/request` | dashboard | `{"entity","action"}` | esito (vedi sotto) |
-| `POST /api/confirm` | dashboard | `{"confirm_id"}` | esito; canale `visual` |
 | `POST /api/reject` | dashboard | `{"confirm_id"}` | esito |
 | `POST /api/test/voice` | dashboard | `{"confirm_id"}` | solo con `JARVIS_TEST_MODE=1`, altrimenti 404; canale `voice` |
 | `POST /api/camera` | dashboard | `{"on": bool}` | `{"status","state"}` o `{"status":"error","detail"}` |
 | `GET /api/catalog` | client | | `[{"id","name","state","risk","actions"}]` |
 | `POST /api/client/request` | client | `{"entity","action"}` | esito |
-| `POST /api/client/confirm` | client | `{"confirm_id","channel":"voice","text":"<frase sentita>"}` | esito. Se `text` non contiene "confermo" o contiene un rifiuto: `not_confirmed`. `visual`: 403 (solo dalla dashboard). Altro canale: 400. Senza `text`: 422 (**cambiato rispetto al v1**) |
+| `POST /api/client/confirm` | client | `{"confirm_id","channel":"voice","text":"<frase sentita>"}` | esito. Se `text` non contiene "confermo" o contiene un rifiuto: `not_confirmed`. Azione high o canale `visual`: 403 (le high si confermano solo con la voce di Jarvis). Altro canale: 400. Senza `text`: 422 (**cambiato rispetto al v1**) |
 | `POST /api/client/reject` | client | `{"confirm_id"}` | esito |
 
 Esito di un'azione: sempre `status`, quasi sempre anche `entity`/`action`.
@@ -37,7 +36,7 @@ Esito di un'azione: sempre `status`, quasi sempre anche `entity`/`action`.
 |---|---|---|
 | `ok` | `state` (per letture e ops), per il meteo `adesso`/`previsioni` | eseguita |
 | `needs_confirmation` | `confirm_id`, `risk` | in attesa |
-| `waiting` | `confirm_id`, `missing` (`["voice"]` o `["visual"]`) | high: manca un canale |
+| `waiting` | `confirm_id`, `missing` (`["voice"]`), `got`, `needs` (2), `detail` | high: prima conferma a voce ricevuta, manca la seconda |
 | `denied` | | non consentita dalle regole |
 | `rejected` | `confirm_id` | rifiutata |
 | `expired` | `confirm_id` | scaduta o inesistente |
@@ -68,8 +67,8 @@ Il browser non manda niente: il server ignora quello che riceve.
 Etichette usate dal v1 nel registro: heard=tu, say=jarvis, tool=azione, result=sistema, confirm=conferma,
 denied=negato, error=errore.
 
-Elemento di `items`: `{"confirm_id","entity","action","risk","expires" (epoch s),"got" (["voice"|"visual"]),
-"needs" ("one"|"both"),"detail"}`. In `detail` c'è il testo completo dello script proposto, con lo sha256.
+Elemento di `items`: `{"confirm_id","entity","action","risk","expires" (epoch s),"got" (una voce `"voice"` per ogni conferma),
+"needs" (1 per medium, 2 per high),"detail"}`. `POST /api/confirm` non esiste più: si conferma solo a voce. In `detail` c'è il testo completo dello script proposto, con lo sha256.
 
 ## WebSocket `/audio`: voce
 

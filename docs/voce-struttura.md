@@ -12,7 +12,7 @@ porting di Mark LV), `prova-voci/indice-live.md` (prova dei modelli Live).
 - **Interrompere Jarvis a voce:** `barge_in: false` per ora. Si interrompe dal pulsante o con "dormi".
 - **Due o più azioni in attesa:** la voce **non conferma niente**. Jarvis propone di annullarne una a voce ("Quale
   annullo?"); quando ne resta una sola si conferma come sempre.
-- **Emergenza:** solo letture e azioni low; ciò che chiede conferma rimanda alla dashboard.
+- **Emergenza:** solo letture e azioni low; ciò che chiede conferma non si tocca (serve la voce completa).
 - **`voce.html`:** pagina minima di prova (microfono e casse), protetta da `DASHBOARD_KEY`. Non è l'HUD.
 
 ## L'idea di fondo: una linea del tempo
@@ -38,11 +38,16 @@ La conferma la decide il codice leggendo questa linea del tempo, mai il modello.
    e l'indicazione di chiedere quale annullare;
 2. esiste una frase di Stefano che **inizia dopo l'ultimo cambiamento dell'elenco delle attese** (aggiunta,
    annullamento, conferma, scadenza). Così un "confermo" detto quando le attese erano due non vale per quella rimasta;
-3. quella frase **non inizia mentre Jarvis parla, né entro 0,5 s dalla fine del suo audio**;
+3. quella frase **non inizia mentre Jarvis parla, né entro 0,5 s dalla fine del suo audio**, e inizia **dopo che
+   Jarvis ha parlato** dall'ultimo cambiamento (ha letto l'azione precisa o, per la seconda conferma, l'ha ripetuta);
 4. la frase contiene "confermo" e nessuna parola di rifiuto (`policy/phrases.py`);
 5. se la frase non c'è ancora, si aspetta al massimo **1,5 s** la trascrizione in ritardo, poi `not_confirmed`.
 
-Per le azioni **high** la voce aggiunge solo il canale `voice`: serve ancora la dashboard.
+Le conferme sono **solo a voce**: la dashboard vede e annulla, non conferma. Le azioni **high** (comprese le sessioni
+root e gli script) vogliono **due conferme a voce separate**: la prima risponde `waiting` e conta come cambiamento
+dell'elenco, quindi la seconda vale solo per una frase nuova, iniziata dopo, e dopo che Jarvis ha ripetuto l'azione in
+breve. Una frase sola non conferma mai due volte. Per uno script Jarvis legge solo scopo e sha256 breve; il testo
+completo resta in dashboard e in `logs/scripts/`.
 
 **Eco:** se "confermo" compare nella trascrizione di **Jarvis** (`output_transcription`, accumulata per turno, anche
 spezzata tra due pezzi), tutte le azioni in attesa vengono **annullate** e il registro scrive `ECHO_CONFERMO`.
@@ -154,14 +159,14 @@ Ogni punto si chiude con i suoi test verdi prima del successivo.
 
 **Rischio**
 
-16. Medium: basta la voce. High: la voce risponde `waiting` (manca la dashboard); ripetere la voce non basta; l'azione
-    parte solo dopo la dashboard.
+16. Medium: una conferma a voce. High: la prima conferma risponde `waiting`; la stessa frase non vale una seconda volta;
+    una frase nuova senza la ripetizione di Jarvis non vale; l'azione parte alla seconda conferma valida.
 
 **Motori** (nei punti 7, 10 e 11)
 
 17. I test 1–13 girano anche con il motore di riserva: la "trascrizione di Jarvis" è il testo dell'LLM, quella di
     Stefano arriva da Groq.
-18. Emergenza: solo letture e azioni low; ciò che chiede conferma risponde "usa la dashboard".
+18. Emergenza: solo letture e azioni low; ciò che chiede conferma non si tocca.
 19. La configurazione Live contiene `language_codes=["it-IT"]` e il vocabolario con "confermo". Il prompt finito e le
     dichiarazioni degli strumenti non contengono mai la parola: Jarvis chiede "Procedo? Dammi la conferma."
 

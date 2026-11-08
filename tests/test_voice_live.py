@@ -165,7 +165,8 @@ def test_voce_vera_conferma():
         await until(lambda: rig.eng._session)
         cid = pending(runs)
         t = confirmations.last_change()
-        rig.tl.speech_start(at=t + 0.001)
+        rig.tl.jarvis_audio(0.1, at=t + 0.001)             # "Procedo?"
+        rig.tl.speech_start(at=t + 1.0)
         s.push(content(heard="Confermo."))
         s.push(call("conferma_vocale", codice=cid))
         await until(lambda: s.tool_responses)
@@ -242,7 +243,8 @@ def test_trascrizione_dopo_la_chiamata_allo_strumento():
     async def fn(rig, task):
         await until(lambda: rig.eng._session)
         cid = pending(runs)
-        rig.tl.speech_start(at=confirmations.last_change() + 0.001)
+        rig.tl.jarvis_audio(0.1, at=confirmations.last_change() + 0.001)
+        rig.tl.speech_start(at=confirmations.last_change() + 1.0)
         s.push(call("conferma_vocale", codice=cid))
         await asyncio.sleep(0.3)
         s.push(content(heard="confermo"))

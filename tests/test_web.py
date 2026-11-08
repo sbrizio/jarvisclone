@@ -25,7 +25,6 @@ def test_health_senza_chiave(client):
 
 
 @pytest.mark.parametrize("path,body", [("/api/request", {"entity": "light.prova", "action": "turn_on"}),
-                                       ("/api/confirm", {"confirm_id": "abc"}),
                                        ("/api/reject", {"confirm_id": "abc"}),
                                        ("/api/camera", {"on": True})])
 def test_senza_chiave_401(client, path, body):
@@ -71,7 +70,7 @@ def _until(ws, kind):
     raise AssertionError(f"nessun messaggio {kind}")
 
 
-def test_flusso_high_da_dashboard(client, fake_ha):
+def test_flusso_high_la_dashboard_vede_e_annulla(client, fake_ha):
     with client.websocket_connect(f"/ws?key={DASHBOARD_KEY}") as ws:
         ws.receive_json()  # hello
         r = client.post("/api/request", json={"entity": "button.riavvia", "action": "press"}, headers=H).json()
@@ -79,12 +78,11 @@ def test_flusso_high_da_dashboard(client, fake_ha):
         assert _until(ws, "tool")["text"] == "button.riavvia → press"
         assert _until(ws, "confirm")["text"] == f"button.riavvia press: serve conferma, codice {r['confirm_id']}"
         pend = _until(ws, "pending")["items"]
-        assert pend[0]["confirm_id"] == r["confirm_id"] and pend[0]["needs"] == "both"
+        assert pend[0]["confirm_id"] == r["confirm_id"] and pend[0]["needs"] == 2
 
-        w = client.post("/api/confirm", json={"confirm_id": r["confirm_id"]}, headers=H).json()
-        assert w["status"] == "waiting" and w["missing"] == ["voice"]
-        assert _until(ws, "confirm")["text"].endswith("manca voce")
-        assert not [c for c in fake_ha.calls if c[0] == "POST"]   # la dashboard da sola non basta
+        # la dashboard non conferma più: l'endpoint non esiste
+        assert client.post("/api/confirm", json={"confirm_id": r["confirm_id"]}, headers=H).status_code == 404
+        assert not [c for c in fake_ha.calls if c[0] == "POST"]
 
         assert client.post("/api/reject", json={"confirm_id": r["confirm_id"]}, headers=H).json()["status"] == "rejected"
         assert _until(ws, "denied")["text"] == "button.riavvia press: rifiutato"
@@ -186,25 +184,20 @@ def test_client_voice_con_confermo_medium_eseguita(mark, actions_log, text):
     assert actions_log()[-2].endswith("CONFIRMED switch.media turn_on by=mark-lv-voice")
 
 
-def test_client_high_serve_sempre_la_dashboard(mark):
+def test_client_non_conferma_gli_high(mark):
+    """Le high vogliono due conferme con i tempi della voce di Jarvis: Mark LV non le dà mai."""
     c, ha = mark
     cid = _ask(c, "button.riavvia", "press")
-    w = _mark_confirm(c, cid, "confermo").json()
-    assert w["status"] == "waiting" and w["missing"] == ["visual"]
-    w = _mark_confirm(c, cid, "confermo").json()          # ripetere la voce non basta
-    assert w["status"] == "waiting" and _executed(ha) == []
+    for _ in range(2):
+        assert _mark_confirm(c, cid, "confermo").status_code == 403
     assert _mark_confirm(c, cid, "confermo", channel="visual").status_code == 403
-    assert _executed(ha) == []
-    # solo la dashboard, con la sua chiave, completa la conferma
-    assert c.post("/api/confirm", json={"confirm_id": cid}, headers=H).json()["status"] == "ok"
-    assert _executed(ha)[0][1].endswith("/api/services/button/press")
+    assert confirmations.get(cid)["got"] == [] and _executed(ha) == []
 
 
 def test_client_key_non_apre_la_dashboard(mark, monkeypatch):
     c, ha = mark
     cid = _ask(c, "button.riavvia", "press")
     as_dash = {"X-Jarvis-Key": CLIENT_KEY}
-    assert c.post("/api/confirm", json={"confirm_id": cid}, headers=as_dash).status_code == 401
     assert c.post("/api/reject", json={"confirm_id": cid}, headers=as_dash).status_code == 401
     assert c.post("/api/request", json={"entity": "light.prova", "action": "turn_on"}, headers=as_dash).status_code == 401
     monkeypatch.setenv("JARVIS_TEST_MODE", "1")

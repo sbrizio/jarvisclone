@@ -26,14 +26,16 @@ def _decl(name: str, description: str, required: list[str], **props) -> dict:
 
 DECLARATIONS = [
     _decl("leggi_stato", "Stato di un'entità di casa; per weather anche le previsioni.", ["entity_id"], entity_id=_S),
-    _decl("esegui_azione", "Azione su un'entità di casa.", ["entity_id", "azione"], entity_id=_S, azione=_S),
+    _decl("esegui_azione", "Azione su un'entità di casa (entity_id completo, es. light.luci_camera). luminosita: "
+          "percentuale 1-100, solo per light turn_on.", ["entity_id", "azione"], entity_id=_S, azione=_S,
+          luminosita=_I),
     _decl("server_operazione",
           "Agente sui server. operazione: status, diag, apt-check, apt-upgrade, apt-full-upgrade, service-restart, "
           "list-scripts, run-script, unschedule-script. argomento: tipo di diag (servizi, errori, log, stato-servizio, "
           "porte, rete, disco, processi, ping, docker), servizio o script. dettaglio: servizio per log e "
           "stato-servizio, destinazione per ping.",
           ["host", "operazione"], host=_S, operazione=_S, argomento=_S, dettaglio=_S),
-    _decl("proponi_script", "Propone uno script bash: si approva in dashboard, installarlo non lo esegue.",
+    _decl("proponi_script", "Propone uno script bash: si approva con due conferme a voce, installarlo non lo esegue.",
           ["host", "nome", "descrizione", "contenuto"], host=_S, nome=_S, descrizione=_S, contenuto=_S),
     _decl("pianifica_script", "Pianifica ogni giorno uno script già installato.",
           ["host", "nome", "ora", "minuto"], host=_S, nome=_S, ora=_I, minuto=_I),
@@ -127,7 +129,8 @@ class ToolBox:
         if name == "leggi_stato":
             return await hub.handle_request(a.get("entity_id", ""), "read", "voce")
         if name == "esegui_azione":
-            return await hub.handle_request(a.get("entity_id", ""), a.get("azione", ""), "voce")
+            extra = (a["luminosita"],) if a.get("luminosita") not in (None, "") else ()
+            return await hub.handle_request(a.get("entity_id", ""), a.get("azione", ""), "voce", *extra)
         if name == "server_operazione":
             return await self._ops(ops.server_op, a.get("host", ""), a.get("operazione", ""),
                                    a.get("argomento", ""), a.get("dettaglio", ""))

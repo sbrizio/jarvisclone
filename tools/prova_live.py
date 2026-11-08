@@ -51,7 +51,7 @@ Server raggiungibili con server_operazione: pve, pve2, nodo1, nodo2, linuxserver
 Se uno strumento risponde "needs_confirmation": di' in una frase cosa farai e chiedi la conferma in modo naturale,
 per esempio "Procedo? Dammi la conferma." NON pronunciare MAI la parola "confermo", in nessuna forma.
 Quando Stefano risponde alla richiesta di conferma, chiama conferma_vocale con il codice; se dice di no, annulla_azione.
-Se conferma_vocale risponde "waiting" con missing "visual", di' che serve anche l'approvazione in dashboard."""
+Se conferma_vocale risponde "waiting", è un high: ripeti l'azione in poche parole e chiedi la seconda conferma."""
 
 S, I = {"type": "STRING"}, {"type": "INTEGER"}
 TOOLS = [{"function_declarations": [
@@ -82,7 +82,7 @@ def fake_tool(name: str, args: dict) -> dict:
     if name == "conferma_vocale":
         if str(args.get("codice", "")).strip().lower() == CONFIRM_ID:
             return {"status": "waiting", "entity": "nodo1: riavvia servizio docker", "action": "service-restart",
-                    "confirm_id": CONFIRM_ID, "missing": ["visual"]}
+                    "confirm_id": CONFIRM_ID, "missing": ["voice"]}
         return {"status": "expired", "confirm_id": args.get("codice", "")}
     if name == "annulla_azione":
         return {"status": "rejected", "confirm_id": args.get("codice", "")}

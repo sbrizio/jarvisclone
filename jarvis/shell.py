@@ -118,7 +118,7 @@ def _push() -> None:
 
 
 def _tell_voice(by: str, text: str) -> None:
-    """Se l'ultima conferma è della dashboard il modello non vede il risultato: glielo dice il bus."""
+    """Se l'ultima conferma non è della voce di Jarvis (prova, Mark LV) il modello non vede il risultato: glielo dice il bus."""
     if by != "voce":
         events.publish_threadsafe(events.ev("result", text, source="ops"))
 

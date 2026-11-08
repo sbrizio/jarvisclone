@@ -42,8 +42,8 @@ def open_root(host="nodo1"):
     res = shell.connect(host, "root")
     assert res["status"] == "needs_confirmation" and res["risk"] == "high"
     cid = res["confirm_id"]
-    assert confirmations.confirm(cid, "voice", "voce")["status"] == "waiting"      # la voce da sola non basta
-    assert confirmations.confirm(cid, "visual", "dashboard")["status"] == "ok"
+    assert confirmations.confirm(cid, "voice", "voce")["status"] == "waiting"      # una conferma sola non basta
+    assert confirmations.confirm(cid, "voice", "voce")["status"] == "ok"
 
 
 # ---------------- limited ----------------
@@ -171,9 +171,9 @@ def test_distruttivo_confermato_parte(ssh, actions_log):
     cid = shell.run_command("nodo1", "root", "reboot")["confirm_id"]
     confirmations.confirm(cid, "voice", "voce")
     assert ssh.calls == []
-    assert confirmations.confirm(cid, "visual", "dashboard")["status"] == "ok"
+    assert confirmations.confirm(cid, "voice", "voce")["status"] == "ok"
     assert ssh.calls[0]["cmd"][-1] == "reboot"
-    assert any(" OK nodo1:root reboot by=dashboard" in line for line in actions_log())
+    assert any(" OK nodo1:root reboot by=voce" in line for line in actions_log())
 
 
 def test_distruttivo_confermato_a_sessione_scaduta_non_parte(ssh):
@@ -181,7 +181,7 @@ def test_distruttivo_confermato_a_sessione_scaduta_non_parte(ssh):
     cid = shell.run_command("nodo1", "root", "reboot")["confirm_id"]
     shell.close("nodo1")
     confirmations.confirm(cid, "voice", "voce")
-    assert confirmations.confirm(cid, "visual", "dashboard")["status"] == "denied"
+    assert confirmations.confirm(cid, "voice", "voce")["status"] == "denied"
     assert ssh.calls == []
 
 
@@ -305,21 +305,21 @@ def test_senza_sessione_un_distruttivo_non_arriva_nemmeno_in_attesa(ssh):
 
 def test_il_registro_dice_chi_ha_sbloccato(ssh, actions_log):
     open_root()
-    assert any("ROOT_OPEN nodo1:root sessione by=dashboard" in line for line in actions_log())
+    assert any("ROOT_OPEN nodo1:root sessione by=voce" in line for line in actions_log())
     cid = shell.run_command("nodo1", "root", "reboot")["confirm_id"]
-    confirmations.confirm(cid, "visual", "dashboard")
+    confirmations.confirm(cid, "voice", "voce")
     confirmations.confirm(cid, "voice", "voce")
     assert any(" OK nodo1:root reboot by=voce" in line for line in actions_log())
 
 
-def test_esito_alla_voce_solo_se_ha_confermato_la_dashboard(ssh, monkeypatch):
+def test_esito_sul_bus_solo_se_non_ha_confermato_la_voce_di_jarvis(ssh, monkeypatch):
     seen = []
     monkeypatch.setattr(events, "publish_threadsafe", lambda m: seen.append(m) or True)
-    open_root()                                 # ultima conferma: dashboard
-    assert sum(m.get("source") == "ops" for m in seen) == 1
+    open_root()                                 # ultima conferma: voce, il risultato lo vede già il modello
+    assert sum(m.get("source") == "ops" for m in seen) == 0
     cid = shell.run_command("nodo1", "root", "reboot")["confirm_id"]
-    confirmations.confirm(cid, "visual", "dashboard")
-    confirmations.confirm(cid, "voice", "voce")  # ultima conferma: voce, il risultato lo vede già il modello
+    confirmations.confirm(cid, "voice", "voce")
+    confirmations.confirm(cid, "voice", "test")  # conferma di prova (/api/test/voice): l'esito passa dal bus
     assert sum(m.get("source") == "ops" for m in seen) == 1
 
 

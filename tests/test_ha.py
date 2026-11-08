@@ -26,6 +26,19 @@ def test_low_eseguita_subito(fake_ha, actions_log):
     assert actions_log()[-1].endswith("EXECUTED light.prova turn_on by=voce")
 
 
+def test_luminosita(fake_ha):
+    assert actions.request_action("light.prova", "turn_on", "voce", 40)["status"] == "ok"
+    assert _posts(fake_ha)[0][2] == {"entity_id": "light.prova", "brightness_pct": 40}
+
+
+def test_luminosita_non_valida_negata(fake_ha):
+    for entity, action, value in [("light.prova", "turn_on", 0), ("light.prova", "turn_on", 101),
+                                  ("light.prova", "turn_off", 50), ("light.prova", "turn_on", "tanta"),
+                                  ("switch.media", "turn_on", 50)]:
+        assert actions.request_action(entity, action, "voce", value)["status"] == "denied"
+    assert fake_ha.calls == []
+
+
 def test_negata_nessuna_chiamata(fake_ha, actions_log):
     assert actions.request_action("switch.non_esiste", "turn_on", "api")["status"] == "denied"
     assert actions.request_action("sensor.cpu", "turn_on", "api")["status"] == "denied"
@@ -37,17 +50,17 @@ def test_medium_aspetta_poi_esegue(fake_ha, actions_log):
     r = actions.request_action("switch.media", "turn_on", "mark-lv")
     assert r["status"] == "needs_confirmation" and r["risk"] == "medium"
     assert fake_ha.calls == []
-    res = confirmations.confirm(r["confirm_id"], "visual", "dashboard")
+    res = confirmations.confirm(r["confirm_id"], "voice", "voce")
     assert res["status"] == "ok"
     assert _posts(fake_ha)[0][1].endswith("/api/services/switch/turn_on")
     log = actions_log()
     assert log[0].endswith("PENDING switch.media turn_on by=mark-lv")
-    assert log[-1].endswith("EXECUTED switch.media turn_on by=dashboard")
+    assert log[-1].endswith("EXECUTED switch.media turn_on by=voce")
 
 
 def test_high_non_esegue_con_una_sola_conferma(fake_ha):
     cid = actions.request_action("button.riavvia", "press", "voce")["confirm_id"]
-    assert confirmations.confirm(cid, "visual", "dashboard")["status"] == "waiting"
+    assert confirmations.confirm(cid, "voice", "voce")["status"] == "waiting"
     assert fake_ha.calls == []
     assert confirmations.confirm(cid, "voice", "voce")["status"] == "ok"
     assert _posts(fake_ha)[0][1].endswith("/api/services/button/press")

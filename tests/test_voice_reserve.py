@@ -272,7 +272,7 @@ def test_17_dentro_il_margine():
     assert confirm_scene("confermo", after=0.3)[0] == []
 
 
-def test_17_high_vuole_la_dashboard():
+def test_17_high_una_conferma_non_basta():
     runs, res = confirm_scene("confermo", risk="high")
     assert runs == [] and res["status"] == "waiting"
 
@@ -335,8 +335,8 @@ def test_llm_esaurito_passa_ai_comandi_e_lo_dice_una_volta(fake_ha):
 
 
 @pytest.mark.parametrize("text", ["accendi la presa media", "spegni alta", "accendi riavvia"])
-def test_18_chi_chiede_conferma_va_alla_dashboard(fake_ha, text):
-    assert emergency.answer(text) == emergency.DASHBOARD
+def test_18_chi_chiede_conferma_non_si_tocca(fake_ha, text):
+    assert emergency.answer(text) == emergency.NEEDS_CONFIRM
     assert fake_ha.calls == [] and confirmations.list_pending() == []
 
 

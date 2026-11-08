@@ -1,8 +1,8 @@
 """Chiavi di accesso. Se una chiave manca nel .env, quell'accesso è chiuso (mai aperto per errore).
 
-DASHBOARD_KEY = la dashboard: è l'unica che può dare la conferma "visual".
-CLIENT_KEY    = Mark LV: può dare solo la conferma "voice", e solo con il testo sentito che contiene "confermo".
-Se le due chiavi coincidono, l'accesso client resta chiuso: altrimenti una sola chiave aprirebbe entrambi i canali.
+DASHBOARD_KEY = la dashboard: vede, chiede e annulla; non conferma (le conferme sono solo a voce).
+CLIENT_KEY    = Mark LV: può confermare solo le medium, a voce, con il testo sentito che contiene "confermo".
+Se le due chiavi coincidono, l'accesso client resta chiuso: una chiave sola non deve aprire entrambi gli accessi.
 """
 import os
 import secrets

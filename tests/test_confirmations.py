@@ -1,4 +1,4 @@
-"""Conferme: medium = un canale, high = voce E dashboard, scadenza, rifiuto, registro."""
+"""Conferme: solo a voce. medium = una conferma, high = due conferme separate, scadenza, rifiuto, registro."""
 import time
 
 import pytest
@@ -15,13 +15,12 @@ class Runner:
         return {"status": "ok", "by": by}
 
 
-def test_medium_basta_la_dashboard():
+def test_la_dashboard_non_e_un_canale_di_conferma():
     run = Runner()
     r = confirmations.add("switch.media", "turn_on", "medium", "voce", run)
     assert r["status"] == "needs_confirmation" and r["risk"] == "medium"
+    assert confirmations.confirm(r["confirm_id"], "visual", "dashboard")["status"] == "error"
     assert run.calls == []
-    assert confirmations.confirm(r["confirm_id"], "visual", "dashboard") == {"status": "ok", "by": "dashboard"}
-    assert run.calls == ["dashboard"]
 
 
 def test_medium_basta_la_voce():
@@ -31,32 +30,26 @@ def test_medium_basta_la_voce():
     assert run.calls == ["voce"]
 
 
-def test_high_servono_voce_e_dashboard():
+def test_high_servono_due_conferme_a_voce():
     run = Runner()
     cid = confirmations.add("button.riavvia", "press", "high", "voce", run)["confirm_id"]
-    w = confirmations.confirm(cid, "visual", "dashboard")
-    assert w["status"] == "waiting" and w["missing"] == ["voice"]
+    w = confirmations.confirm(cid, "voice", "voce")
+    assert w["status"] == "waiting" and w["missing"] == ["voice"] and w["got"] == ["voice"] and w["needs"] == 2
     assert run.calls == []
     assert confirmations.confirm(cid, "voice", "voce")["status"] == "ok"
     assert run.calls == ["voce"]
     assert confirmations.list_pending() == []
 
 
-def test_high_lo_stesso_canale_due_volte_non_basta():
-    run = Runner()
-    cid = confirmations.add("button.riavvia", "press", "high", "voce", run)["confirm_id"]
+def test_high_la_prima_conferma_sposta_last_change(monkeypatch):
+    """Così la seconda conferma vale solo per una frase iniziata dopo la prima."""
+    now = [1000.0]
+    monkeypatch.setattr(confirmations.time, "time", lambda: now[0])
+    cid = confirmations.add("button.riavvia", "press", "high", "voce", Runner())["confirm_id"]
+    assert confirmations.last_change() == 1000.0
+    now[0] = 1005.0
     confirmations.confirm(cid, "voice", "voce")
-    w = confirmations.confirm(cid, "voice", "voce")
-    assert w["status"] == "waiting" and w["missing"] == ["visual"]
-    assert run.calls == []
-
-
-def test_high_partendo_dalla_voce():
-    run = Runner()
-    cid = confirmations.add("button.riavvia", "press", "high", "voce", run)["confirm_id"]
-    assert confirmations.confirm(cid, "voice", "voce")["missing"] == ["visual"]
-    confirmations.confirm(cid, "visual", "dashboard")
-    assert run.calls == ["dashboard"]
+    assert confirmations.last_change() == 1005.0
 
 
 @pytest.mark.parametrize("risk", ["low", "", None, "boh"])
@@ -75,7 +68,7 @@ def test_canale_non_valido():
 
 
 def test_codice_inesistente():
-    assert confirmations.confirm("abcdef", "visual", "dashboard")["status"] == "expired"
+    assert confirmations.confirm("abcdef", "voice", "voce")["status"] == "expired"
     assert confirmations.reject("abcdef", "dashboard")["status"] == "expired"
 
 
@@ -84,7 +77,7 @@ def test_scadenza(monkeypatch, actions_log):
     cid = confirmations.add("switch.media", "turn_on", "medium", "voce", run)["confirm_id"]
     later = time.time() + 61
     monkeypatch.setattr(confirmations.time, "time", lambda: later)
-    assert confirmations.confirm(cid, "visual", "dashboard")["status"] == "expired"
+    assert confirmations.confirm(cid, "voice", "voce")["status"] == "expired"
     assert run.calls == []
     assert any(" EXPIRED switch.media turn_on by=system" in line for line in actions_log())
 
@@ -99,7 +92,7 @@ def test_rifiuto():
     run = Runner()
     cid = confirmations.add("switch.media", "turn_on", "medium", "voce", run)["confirm_id"]
     assert confirmations.reject(cid, "dashboard")["status"] == "rejected"
-    assert confirmations.confirm(cid, "visual", "dashboard")["status"] == "expired"
+    assert confirmations.confirm(cid, "voice", "voce")["status"] == "expired"
     assert run.calls == []
 
 
@@ -107,8 +100,8 @@ def test_elenco_e_get():
     cid = confirmations.add("button.riavvia", "press", "high", "voce", Runner(), detail="dettaglio")["confirm_id"]
     confirmations.add("switch.media", "turn_on", "medium", "voce", Runner())
     items = {i["confirm_id"]: i for i in confirmations.list_pending()}
-    assert items[cid]["needs"] == "both" and items[cid]["detail"] == "dettaglio"
-    assert sorted(i["needs"] for i in items.values()) == ["both", "one"]
+    assert items[cid]["needs"] == 2 and items[cid]["detail"] == "dettaglio"
+    assert sorted(i["needs"] for i in items.values()) == [1, 2]
     confirmations.confirm(cid, "voice", "voce")
     assert confirmations.get(cid)["got"] == ["voice"]
     assert "run" not in confirmations.get(cid)
@@ -118,11 +111,11 @@ def test_registro_con_chi_ha_chiesto_e_chi_ha_confermato(actions_log):
     """Correzione del v1: PENDING riporta chi ha chiesto (prima era sempre 'voce')."""
     cid = confirmations.add("nodo1: riavvia servizio ncpa", "service-restart", "high", "dashboard",
                             Runner())["confirm_id"]
-    confirmations.confirm(cid, "visual", "dashboard")
+    confirmations.confirm(cid, "voice", "voce")
     confirmations.confirm(cid, "voice", "voce")
     lines = actions_log()
     assert lines[0].endswith("PENDING nodo1:_riavvia_servizio_ncpa service-restart by=dashboard")
-    assert lines[1].endswith("CONFIRM_VISUAL nodo1:_riavvia_servizio_ncpa service-restart by=dashboard")
+    assert lines[1].endswith("CONFIRM_VOICE_1 nodo1:_riavvia_servizio_ncpa service-restart by=voce")
     assert lines[2].endswith("CONFIRMED nodo1:_riavvia_servizio_ncpa service-restart by=voce")
 
 

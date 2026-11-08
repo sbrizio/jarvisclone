@@ -5,8 +5,8 @@
 #
 # Livelli di rischio (le letture "read" sono sempre consentite per le entità elencate):
 #   low    -> esecuzione diretta
-#   medium -> serve UNA conferma: voce oppure dashboard
-#   high   -> servono ENTRAMBE: voce E dashboard
+#   medium -> serve UNA conferma a voce
+#   high   -> servono DUE conferme a voce separate (la dashboard serve solo a vedere)
 luci:
   - id: light.luci_soggiorno
     risk: low
@@ -15,6 +15,18 @@ luci:
   - id: light.scrivania
     risk: low
   - id: light.luce_comodino
+    risk: low
+  - id: light.luce_camera
+    risk: low
+  - id: light.luce_ingresso
+    risk: low
+  - id: light.luce_lampada
+    risk: low
+  - id: light.led
+    risk: low
+  - id: light.led_mobile
+    risk: low
+  - id: light.lampada_scrivania_switch_1
     risk: low
 
 prese_e_interruttori:

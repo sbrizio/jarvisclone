@@ -99,6 +99,7 @@ def test_conferma_vera_passa_da_confirmations_col_canale_voce(monkeypatch):
     tl = Timeline()
     b = ToolBox(VoiceConfirmer(tl), lambda: None)
     cid = confirmations.add("switch.media", "turn_on", "medium", "voce", lambda by: {})["confirm_id"]
+    tl.jarvis_audio(0.1, at=confirmations.last_change() + 0.01)
     tl.speech_start(at=confirmations.last_change() + 1)
     tl.speech_end(at=confirmations.last_change() + 2)
     tl.user_text("confermo", at=confirmations.last_change() + 2)
@@ -231,6 +232,7 @@ def test_conferma_non_ferma_il_loop(monkeypatch):
 
     cid = confirmations.add("switch.media", "turn_on", "medium", "voce", run_action)["confirm_id"]
     t = confirmations.last_change()
+    tl.jarvis_audio(0.1, at=t + 0.01)
     tl.speech_start(at=t + 1)
     tl.speech_end(at=t + 2)
     tl.user_text("confermo", at=t + 2)
@@ -275,7 +277,15 @@ def test_host_mai_indovinato_e_opnsense(real_config):
 def test_prompt_elenca_host_ed_entita_veri(real_config):
     text = prompt.build()
     assert "- nodo1 (192.168.1.12)" in text and "- pve2 (" in text
-    assert "luci_soggiorno" in text and "roborock_qv_35s" in text
+    # id completi: con il solo nome il modello passava "luci_camera" e la richiesta veniva negata
+    assert "light.luci_soggiorno" in text and "light.luci_camera" in text and "vacuum.roborock_qv_35s" in text
+
+
+def test_luminosita_arriva_a_request_action(monkeypatch):
+    spy = Spy({"status": "ok"})
+    monkeypatch.setattr(actions, "request_action", spy)
+    run(box(), "esegui_azione", {"entity_id": "light.prova", "azione": "turn_on", "luminosita": 40})
+    assert spy.calls == [(("light.prova", "turn_on", "voce", 40), {})]
 
 
 def test_prompt_senza_host_inventati(real_config):

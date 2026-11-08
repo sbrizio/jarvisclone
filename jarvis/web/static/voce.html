@@ -57,14 +57,11 @@ function setPending(items) {
   for (const p of items) {
     const d = document.createElement('div');
     const t = document.createElement('p');
-    t.textContent = `${p.entity} · ${p.action} · rischio ${p.risk}` + (p.got.length ? ` · già: ${p.got.join(', ')}` : '');
-    const ok = document.createElement('button');
-    ok.textContent = 'Approva';
-    ok.onclick = () => decide('/api/confirm', p.confirm_id);
+    t.textContent = `${p.entity} · ${p.action} · rischio ${p.risk}` + (p.got.length ? ` · conferme a voce ${p.got.length}/${p.needs}` : '');
     const no = document.createElement('button');
     no.textContent = 'Rifiuta';
     no.onclick = () => decide('/api/reject', p.confirm_id);
-    d.append(t, ok, no);
+    d.append(t, no);   // si conferma solo a voce
     box.append(d);
   }
 }

@@ -36,8 +36,7 @@ async def report(res: dict) -> None:
     elif st == "needs_confirmation":
         await events.publish(ev("confirm", f"{what}: serve conferma, codice {cid}"))
     elif st == "waiting":
-        manca = ", ".join("voce" if m == "voice" else "dashboard" for m in res["missing"])
-        await events.publish(ev("confirm", f"{what}: codice {cid}, manca {manca}"))
+        await events.publish(ev("confirm", f"{what}: codice {cid}, prima conferma a voce, manca la seconda"))
     elif st == "denied":
         await events.publish(ev("denied", f"{what}: non consentito"))
     elif st == "rejected":
@@ -51,9 +50,10 @@ async def report(res: dict) -> None:
     await push_pending()
 
 
-async def handle_request(entity: str, action: str, by: str) -> dict:
+async def handle_request(entity: str, action: str, by: str, *extra) -> dict:
+    """extra: la luminosità, solo da esegui_azione."""
     await events.publish(events.ev("tool", f"{entity} → {action}", by=by))
-    res = await asyncio.to_thread(actions.request_action, entity, action, by)
+    res = await asyncio.to_thread(actions.request_action, entity, action, by, *extra)
     await report(res)
     return res
 

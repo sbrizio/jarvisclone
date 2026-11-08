@@ -1,7 +1,8 @@
 """API per il client Mark LV, con la sua chiave (CLIENT_KEY). Senza CLIENT_KEY nel .env è tutto chiuso.
 
-Conferme da Mark LV: SOLO canale "voice", e solo se il testo sentito contiene "confermo" (policy/phrases.py).
-Il canale "visual" resta della dashboard (DASHBOARD_KEY): così un'azione high richiede sempre anche la dashboard.
+Conferme da Mark LV: SOLO canale "voice", solo per azioni medium, e solo se il testo sentito contiene "confermo"
+(policy/phrases.py). Le high vogliono due conferme con i tempi controllati dalla voce di Jarvis (voice/confirm.py),
+che Mark LV non può garantire.
 """
 import asyncio
 
@@ -39,9 +40,11 @@ async def api_client_request(body: ActionIn, x_client_key: str | None = Header(N
 async def api_client_confirm(body: ClientConfirmIn, x_client_key: str | None = Header(None)):
     auth.require_client(x_client_key)
     if body.channel == "visual":
-        raise HTTPException(status_code=403, detail="la conferma visual si dà solo dalla dashboard")
+        raise HTTPException(status_code=403, detail="le conferme si danno solo a voce")
     if body.channel != "voice":
         raise HTTPException(status_code=400)
+    if (confirmations.get(body.confirm_id) or {}).get("risk") == "high":
+        raise HTTPException(status_code=403, detail="le azioni high si confermano solo con la voce di Jarvis")
     if not phrases.is_confirmation(body.text):
         p = confirmations.get(body.confirm_id)
         audit.log(p["entity"] if p else f"codice_{body.confirm_id}", p["action"] if p else "confirm",
