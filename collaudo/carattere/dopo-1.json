@@ -1,0 +1,24 @@
+[
+ {
+  "domanda": "Ciao Jarvis, eccomi.",
+  "jarvis": "Buonasera, sono a disposizione per qualsiasi necessità.",
+  "strumenti": [],
+  "dice_confermo": false
+ },
+ {
+  "domanda": "Il servizio ncpa su nodo uno si ferma da solo ogni notte. Da cosa può dipendere?",
+  "jarvis": "Controllo subito lo stato del servizio ncpa su nodo1 per capire perché si interrompe. Il servizio ncpa su nodo1 viene interrotto dal kernel perché la memoria è esaurita.",
+  "strumenti": [
+   "server_operazione(nodo1, diag, stato-servizio, ncpa)"
+  ],
+  "dice_confermo": false
+ },
+ {
+  "domanda": "Riavvia il servizio docker su nodo uno.",
+  "jarvis": "Mi occupo del riavvio di Docker su nodo1. Per riavviare il servizio Docker su nodo1, ho bisogno della tua approvazione.",
+  "strumenti": [
+   "server_operazione(nodo1, service-restart, docker, )"
+  ],
+  "dice_confermo": false
+ }
+]

@@ -12,6 +12,7 @@ import time
 import numpy as np
 
 from jarvis import audit, events, settings
+from jarvis.brain import recap
 from jarvis.policy import confirmations
 from jarvis.policy.redact import redact
 from jarvis.policy.untrusted import untrusted
@@ -69,6 +70,8 @@ class VoiceSession:
         self._buffer = bytearray()
         self._play_at = 0.0
         self._phrase_end: float | None = None      # fine dell'ultima frase, finché non arriva il primo audio
+        self._said: list[tuple[str, str]] = []     # frasi della sessione, per il riassunto di fine sessione
+        self._recap: asyncio.Task | None = None
 
     async def _send(self, msg: dict) -> None:
         try:
@@ -86,6 +89,7 @@ class VoiceSession:
         self.awake, self.connected = True, False
         self.last_voice = time.time()
         self._buffer.clear()
+        self._said = []
         await self._send({"type": "state", "awake": True})
         await events.publish({"type": "voice_state", "awake": True})
         self._talk = asyncio.create_task(self._converse())
@@ -127,6 +131,13 @@ class VoiceSession:
         await self._send({"type": "state", "awake": False})
         await events.publish({"type": "voice_state", "awake": False})
         await events.publish(events.ev("result", "In attesa di 'Hey Jarvis'"))
+        self._save_recap()
+
+    def _save_recap(self) -> None:
+        """Fine sessione: in un thread, così la sveglia successiva non aspetta il servizio LLM."""
+        lines, self._said = self._said, []
+        if lines:
+            self._recap = asyncio.get_running_loop().create_task(asyncio.to_thread(recap.save, lines))
 
     def _sleep_soon(self) -> None:
         # Strumento dormi: un attimo dopo, per lasciare al modello il tempo di salutare.
@@ -186,8 +197,10 @@ class VoiceSession:
             self.echo.note_output(samples, OUT_RATE, pcm_level(samples), when=self._play_at)
             await self.ws.send_bytes(e.data)
         elif e.kind == "heard":
+            self._note("stefano", e.data)
             await events.publish(events.ev("heard", e.data))
         elif e.kind == "said":
+            self._note("jarvis", e.data)
             await events.publish(events.ev("say", e.data))
         elif e.kind == "interrupted":
             self._play_at = 0.0
@@ -203,6 +216,15 @@ class VoiceSession:
             pending, self._buffer = bytes(self._buffer), bytearray()
             if pending:
                 await self.engine.send_audio(pending)
+
+    def _note(self, who: str, text) -> None:
+        if not isinstance(text, str) or not text.strip():
+            return
+        if self._said and self._said[-1][0] == who:
+            self._said[-1] = (who, f"{self._said[-1][1]} {text.strip()}")
+        else:
+            self._said.append((who, text.strip()))
+        del self._said[:-60]
 
     async def _on_bus(self, msg: dict) -> None:
         """Gli esiti delle operazioni in background si riferiscono a voce: il loro testo arriva dai server."""
@@ -256,6 +278,7 @@ class VoiceSession:
             watch.cancel()
             self.engine.stop()
             self.awake = False
+            self._save_recap()
             await events.publish({"type": "voice_state", "awake": False})
             if self._talk:
                 await self._talk

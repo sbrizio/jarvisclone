@@ -260,7 +260,8 @@ def test_il_prompt_finito_non_contiene_mai_la_parola(cfg, request):
         request.getfixturevalue("real_config")
     text = finished_prompt_and_tools().lower()
     assert "confermo" not in text
-    assert "procedo? dammi la conferma." in text
+    assert "procedo? dammi la conferma." not in text        # niente frasi fisse: l'intento e qualche esempio
+    assert "includendo sempre la parola \"conferma\"" in text and "solo esempi" in text
 
 
 def test_nessun_segnaposto_rimasto(real_config):

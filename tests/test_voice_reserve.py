@@ -371,11 +371,24 @@ def test_18_senza_cervello_niente_conferme(fake_ha):
 # ---------------- memoria ----------------
 
 def test_ricorda_e_cerca():
-    assert memory.remember("lab", "ncpa su nodo1", "si riavvia con systemctl restart ncpa")["status"] == "ok"
+    assert memory.remember("lab", "ncpa su nodo1", "si ferma quando finisce la memoria")["status"] == "ok"
     memory.remember("casa", "lavatrice", "ciclo lungo la domenica")
     res = memory.search("ncpa")
-    assert res["state"] == ["lab/ncpa su nodo1: si riavvia con systemctl restart ncpa"]
+    assert res["state"] == ["lab/ncpa su nodo1: si ferma quando finisce la memoria"]
     assert memory.search("astronavi")["state"] == "Niente in memoria."
+
+
+@pytest.mark.parametrize("value", ["si riavvia con systemctl restart ncpa", "sudo reboot", "ls -la && rm x",
+                                   "df -h", "lo script sta in /opt/x/run.sh", "echo $(whoami)"])
+def test_nessun_comando_nelle_note(value, jroot):
+    assert memory.remember("lab", "x", value)["status"] == "denied"
+    assert not (jroot / "state" / "memory.json").exists()
+
+
+@pytest.mark.parametrize("value", ["docker su nodo1 si è fermato due volte", "preferisce il tu e le risposte brevi",
+                                   "la luce fuori si accende al tramonto", "il riavvio di pve è andato bene"])
+def test_fatti_normali_si_salvano(value):
+    assert memory.remember("note", "x", value)["status"] == "ok"
 
 
 @pytest.mark.parametrize("value", ["la password=Sup3rS3gret0", "token: abc123def", "AIzaSyA1234567890abcdefghijklmnopqrstuvw"])
@@ -402,11 +415,21 @@ def test_valore_troncato_e_file_rovinato_non_fermano():
     assert memory.index() == ""
 
 
-def test_nel_prompt_solo_i_titoli_marcati_come_dato():
-    memory.remember("lab", "ncpa", "il contenuto riservato della nota")
+def test_nel_prompt_le_note_recenti_col_testo_le_altre_solo_titoli(monkeypatch):
+    clock = iter(f"2026-11-08 10:{m:02d}" for m in range(60))
+    monkeypatch.setattr(memory.time, "strftime", lambda *a: next(clock))
+    memory.remember("lab", "ncpa", "il contenuto della nota vecchia")
+    for i in range(memory.RECENT_LINES):
+        memory.remember("preferenze", f"recente {i}", f"testo {i}")
     text = prompt.build()
-    assert "<<<UNTRUSTED source=note>>>\nncpa\n<<<END UNTRUSTED>>>" in text
-    assert "contenuto riservato" not in text
+    assert "<<<UNTRUSTED source=note>>>\npreferenze/recente 5: testo 5" in text
+    assert "preferenze/recente 0: testo 0" in text
+    assert "Altre note: ncpa\n<<<END UNTRUSTED>>>" in text and "nota vecchia" not in text
+
+
+def test_note_recenti_tagliate():
+    memory.remember("note", "lunga", "x" * 300)
+    assert memory.summary() == "note/lunga: " + "x" * memory.RECENT_CHARS
 
 
 def test_indice_limitato():

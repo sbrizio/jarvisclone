@@ -35,7 +35,8 @@ Piano e fasi: `/opt/jarvis/docs/ripartenza-v2.md`. Il v1 sta in `/opt/jarvis` (t
 ## Struttura
 
 ```
-config/        config.yaml (HA, proxmox, nas, jarvis, llm), hosts.yaml, entities.yaml
+config/        config.yaml (HA, proxmox, nas, jarvis, llm), hosts.yaml, entities.yaml, profilo.md (scheda di
+               Stefano: senza commenti, dopo redact, max 1.500 caratteri, nel prompt a ogni connessione)
 jarvis/
   settings.py  JARVIS_ROOT (variabile d'ambiente, altrimenti la cartella del repo) + i 3 YAML; nessun percorso fisso
   audit.py     logs/actions.log: "data ora STATO entità azione by=chi", un campo = una parola
@@ -61,7 +62,9 @@ jarvis/
   voice/live.py            motore Gemini Live: ripresa, compressione, strumenti in task a parte, riconnessione
   voice/fallback.py        riserva: Groq, poi Whisper locale; jarvis.llm, poi emergency.py; voce Piper
   voice/emergency.py       comandi semplici riconosciuti dal codice: solo letture e azioni low
-  brain/memory.py          note in state/memory.json: nel prompt solo i titoli, niente segreti
+  brain/memory.py          note in state/memory.json: nel prompt le 6 più recenti col testo, delle altre i titoli;
+                           rifiuta segreti, la parola di conferma e testi di comandi
+  brain/recap.py           fine sessione (sonno o scollegamento): al massimo 3 fatti dalla conversazione, via llm.py
   brain/web_search.py      ricerca DuckDuckGo: i risultati arrivano al modello marcati come dati
   brain/deep.py            strumento approfondisci: domanda e contesto dopo redact, mai file, via llm.chat con la
                            fila llm.deep_providers (poi la fila normale); risposta marcata da untrusted

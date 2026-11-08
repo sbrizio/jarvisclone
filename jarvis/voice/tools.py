@@ -50,7 +50,8 @@ DECLARATIONS = [
     _decl("telecamera", "Telecamera, solo se richiesta. azione: accendi, spegni, guarda (ricevi un'immagine).",
           ["azione"], azione=_S, domanda=_S),
     _decl("dormi", "Torna ad aspettare 'Hey Jarvis'.", []),
-    _decl("ricorda", "Salva un fatto utile. categoria: casa, lab, problemi, preferenze, note. Mai segreti.",
+    _decl("ricorda", "Salva un fatto utile. categoria: casa, lab, problemi, preferenze, note, esiti. Mai segreti "
+          "né comandi.",
           ["categoria", "titolo", "testo"], categoria=_S, titolo=_S, testo=_S),
     _decl("cerca_memoria", "Cerca nelle note. Vuoto: le più recenti.", [], query=_S),
     _decl("cerca_web", "Cerca sul web notizie o informazioni aggiornate.", ["query"], query=_S),

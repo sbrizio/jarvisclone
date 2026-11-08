@@ -12,11 +12,16 @@ from jarvis import settings
 from jarvis.policy import phrases
 from jarvis.policy.redact import redact
 
-CATEGORIES = ("casa", "lab", "problemi", "preferenze", "note")
+CATEGORIES = ("casa", "lab", "problemi", "preferenze", "note", "esiti")
 MAX_VALUE = 380
 MAX_TOTAL = 200_000          # guardia contro un errore che scrive a ciclo, non un limite d'uso
 INDEX_CHARS = 420
 _KEY = re.compile(r"[\w àèéìòù-]{1,40}")
+# Testo di un comando: operatori della shell, opzioni (-x, --xyz) o programmi che cambiano il sistema. Mai in memoria.
+_COMMAND = re.compile(r"&&|\|\||\$\(|`|(^|\s)--?[a-z]|\b(sudo|systemctl|apt-get|apt|rm|chmod|chown|curl|wget|pkill|kill"
+                      r"|qm|pct|dd|mkfs)\b|(^|\s)/(usr|etc|bin|sbin|opt|var|home|root)/", re.I)
+RECENT_LINES = 6
+RECENT_CHARS = 120
 _lock = threading.Lock()
 
 
@@ -43,6 +48,8 @@ def remember(category: str, key: str, value: str) -> dict:
         return {"status": "denied", "detail": "Nelle note non si salvano segreti."}
     if phrases.YES.search(text):        # i titoli finiscono nel prompt, che non deve mai contenere quella parola
         return {"status": "denied", "detail": "Questa parola non si salva nelle note."}
+    if _COMMAND.search(text):
+        return {"status": "denied", "detail": "Nelle note non si salvano testi di comandi: descrivi il fatto a parole."}
     with _lock:
         data = _load()
         data.setdefault(category, {})[key] = {"value": value[:MAX_VALUE], "updated": time.strftime("%Y-%m-%d %H:%M")}
@@ -68,9 +75,19 @@ def search(query: str, limit: int = 5) -> dict:
     return {"status": "ok", "state": [f"{c}/{k}: {v}" for _, _, c, k, v in rows[:limit]] or "Niente in memoria."}
 
 
-def index() -> str:
+def summary() -> str:
+    """Per l'inizio di ogni sessione: le note più recenti con il testo, poi i titoli delle altre."""
+    rows = sorted(((e.get("updated", ""), c, k, e["value"]) for c, items in _load().items() for k, e in items.items()),
+                  reverse=True)
+    recent = [f"{c}/{k}: {v[:RECENT_CHARS]}" for _, c, k, v in rows[:RECENT_LINES]]
+    others = index(skip={k for _, _, k, _ in rows[:RECENT_LINES]})
+    return "\n".join(recent + ([f"Altre note: {others}"] if others else []))
+
+
+def index(skip: set | None = None) -> str:
     """Solo i titoli, i più recenti per primi: il modello deve sapere che una nota esiste per cercarla."""
-    rows = sorted(((e.get("updated", ""), k) for items in _load().values() for k, e in items.items()), reverse=True)
+    rows = sorted(((e.get("updated", ""), k) for items in _load().values() for k, e in items.items()
+                   if k not in (skip or ())), reverse=True)
     names, used = [], 0
     for _, key in rows:
         if used + len(key) + 2 > INDEX_CHARS:
