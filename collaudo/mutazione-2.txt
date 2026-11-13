@@ -1,0 +1,25 @@
+25 / 241
+SOPRAVVISSUTO jarvis/shell.py:171 and/or
+50 / 241
+75 / 241
+SOPRAVVISSUTO jarvis/shell.py:152 vero/falso
+100 / 241
+SOPRAVVISSUTO jarvis/shell.py:212 confronto
+SOPRAVVISSUTO jarvis/shell.py:215 and/or
+SOPRAVVISSUTO jarvis/shell.py:317 and/or
+SOPRAVVISSUTO jarvis/shell.py:218 and/or
+SOPRAVVISSUTO jarvis/pcs.py:230 if mai vero
+125 / 241
+150 / 241
+SOPRAVVISSUTO jarvis/pcs.py:176 and/or
+SOPRAVVISSUTO jarvis/pcs.py:68 vero/falso
+175 / 241
+SOPRAVVISSUTO jarvis/pcs.py:249 and/or
+200 / 241
+SOPRAVVISSUTO jarvis/calls.py:40 and/or
+SOPRAVVISSUTO jarvis/web/routes_pc.py:63 if mai vero
+225 / 241
+SOPRAVVISSUTO jarvis/web/routes_pc.py:129 confronto
+SOPRAVVISSUTO jarvis/web/routes_pc.py:95 vero/falso
+SOPRAVVISSUTO jarvis/web/routes_pc.py:47 and/or
+uccisi 226 su 241: 93%

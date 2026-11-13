@@ -272,3 +272,49 @@ def test_agent_verifica_il_certificato(tmp_path):
                           "print(a.CTX.verify_mode == ssl.CERT_REQUIRED, a.CTX.check_hostname, a.SERVER)"],
                          cwd=tmp_path, capture_output=True, text=True)
     assert out.stdout.split() == ["True", "True", "https://192.168.1.230"], out.stderr
+
+
+# ---------------- trovati dalla prova di mutazione ----------------
+
+def test_revoca_con_id_parziale_non_tocca_niente():
+    token, dev = enroll()
+    assert not pcs.revoke(dev["id"][:6], "dashboard") and pcs.check(token)
+
+
+def test_computer_che_non_risponde(monkeypatch, actions_log):
+    _, dev = enroll()
+    online(dev)
+    monkeypatch.setattr(pcs, "RESULT_TIMEOUT", 0.2)
+    res = pcs.request("programma", "notepad", "pc-windows")
+    assert res["status"] == "error" and "non ha risposto" in res["detail"]
+    assert any("TIMEOUT" in line for line in actions_log())
+
+
+@pytest.mark.parametrize("action,arg", [("comando", "x" * 1001), ("comando", ""), ("programma", ""), ("ssh", "")])
+def test_argomenti_mancanti_o_troppo_lunghi(action, arg):
+    _, dev = enroll()
+    online(dev)
+    assert pcs.request(action, arg, "pc-windows")["status"] == "error"
+    assert pcs._queues.get(dev["id"]) is None or pcs._queues[dev["id"]].empty()
+
+
+def test_computer_sconosciuto_niente_in_coda():
+    _, dev = enroll()
+    online(dev)
+    assert pcs.request("volume", "su", "altro")["status"] == "error"
+    assert pcs._queues.get(dev["id"]) is None or pcs._queues[dev["id"]].empty()
+
+
+def test_installatore_rifiuta_contenuti_che_chiudono_il_blocco(client, jroot, monkeypatch):
+    (jroot / "state" / "ca.crt").write_text("x\n'@\nRemove-Item C:\\\n")
+    with pytest.raises(ValueError):
+        routes_pc.installer("windows")
+    (jroot / "state" / "ca.crt").write_text("ok\n")
+    monkeypatch.setattr(routes_pc, "AGENT_DIR", jroot)
+    (jroot / "jarvis_agent.py").write_text("x\nJARVIS_AGENT_EOF\nrm -rf ~\n")
+    with pytest.raises(ValueError):
+        routes_pc.installer("mac")
+
+
+def test_screenshot_assente_404(client):
+    assert client.get("/api/pc/screenshot/nessuno", headers=H).status_code == 404

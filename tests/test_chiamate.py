@@ -81,3 +81,11 @@ def test_rubrica_vera_parte_vuota():
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent
     assert yaml.safe_load((root / "config/rubrica.yaml").read_text())["contatti"] == {}
+
+
+def test_nomi_dei_comandi_da_config(phone):
+    calls.request("chiama", "mamma")
+    calls.request("messaggio", "mamma", "ciao")
+    names = [c[2]["data"]["shortcut"]["name"] for c in sent(phone)]
+    assert names == ["Chiama", "Manda messaggio"]
+    assert "Messaggio a Mamma Rossi" in sent(phone)[1][2]["message"]

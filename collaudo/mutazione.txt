@@ -1,24 +1,73 @@
-25 / 183
-50 / 183
+SOPRAVVISSUTO jarvis/policy/rules.py:20 and/or
+25 / 458
+50 / 458
 SOPRAVVISSUTO jarvis/voice/confirm.py:44 and/or
-75 / 183
+75 / 458
 SOPRAVVISSUTO jarvis/voice/confirm.py:57 vero/falso
 SOPRAVVISSUTO jarvis/voice/confirm.py:59 vero/falso
 SOPRAVVISSUTO jarvis/voice/confirm.py:68 vero/falso
 SOPRAVVISSUTO jarvis/voice/confirm.py:86 vero/falso
 SOPRAVVISSUTO jarvis/voice/confirm.py:88 vero/falso
-100 / 183
-125 / 183
-150 / 183
-SOPRAVVISSUTO jarvis/shell.py:145 and/or
-SOPRAVVISSUTO jarvis/shell.py:148 and/or
-SOPRAVVISSUTO jarvis/shell.py:223 and/or
-SOPRAVVISSUTO jarvis/shell.py:128 and/or
-SOPRAVVISSUTO jarvis/shell.py:131 and/or
-SOPRAVVISSUTO jarvis/shell.py:224 and/or
-175 / 183
-SOPRAVVISSUTO jarvis/web/auth.py:36 and/or
-SOPRAVVISSUTO jarvis/web/auth.py:36 confronto
-SOPRAVVISSUTO jarvis/web/auth.py:35 and/or
-uccisi 168 su 183: 91%
-FINE
+100 / 458
+SOPRAVVISSUTO jarvis/shell.py:134 if mai vero
+SOPRAVVISSUTO jarvis/shell.py:163 if mai vero
+125 / 458
+SOPRAVVISSUTO jarvis/shell.py:171 and/or
+150 / 458
+SOPRAVVISSUTO jarvis/shell.py:122 and/or
+175 / 458
+SOPRAVVISSUTO jarvis/shell.py:134 confronto
+200 / 458
+SOPRAVVISSUTO jarvis/shell.py:152 vero/falso
+SOPRAVVISSUTO jarvis/shell.py:212 confronto
+SOPRAVVISSUTO jarvis/shell.py:215 and/or
+SOPRAVVISSUTO jarvis/shell.py:317 and/or
+SOPRAVVISSUTO jarvis/shell.py:218 and/or
+SOPRAVVISSUTO jarvis/pcs.py:217 if mai vero
+SOPRAVVISSUTO jarvis/pcs.py:230 if mai vero
+SOPRAVVISSUTO jarvis/pcs.py:232 if mai vero
+225 / 458
+SOPRAVVISSUTO jarvis/pcs.py:243 if mai vero
+SOPRAVVISSUTO jarvis/pcs.py:232 and/or
+250 / 458
+SOPRAVVISSUTO jarvis/pcs.py:176 and/or
+SOPRAVVISSUTO jarvis/pcs.py:68 vero/falso
+275 / 458
+SOPRAVVISSUTO jarvis/pcs.py:118 and/or
+SOPRAVVISSUTO jarvis/pcs.py:249 and/or
+300 / 458
+SOPRAVVISSUTO jarvis/calls.py:40 and/or
+SOPRAVVISSUTO jarvis/calls.py:48 confronto
+SOPRAVVISSUTO jarvis/calls.py:50 and/or
+SOPRAVVISSUTO jarvis/house.py:75 if mai vero
+SOPRAVVISSUTO jarvis/house.py:113 if mai vero
+325 / 458
+SOPRAVVISSUTO jarvis/house.py:95 if mai vero
+SOPRAVVISSUTO jarvis/house.py:122 if mai vero
+SOPRAVVISSUTO jarvis/house.py:55 and/or
+SOPRAVVISSUTO jarvis/house.py:71 and/or
+SOPRAVVISSUTO jarvis/house.py:72 and/or
+350 / 458
+SOPRAVVISSUTO jarvis/house.py:122 confronto
+SOPRAVVISSUTO jarvis/house.py:127 vero/falso
+SOPRAVVISSUTO jarvis/house.py:70 and/or
+SOPRAVVISSUTO jarvis/house.py:124 and/or
+SOPRAVVISSUTO jarvis/brain/chat.py:67 if mai vero
+SOPRAVVISSUTO jarvis/brain/chat.py:28 and/or
+375 / 458
+SOPRAVVISSUTO jarvis/brain/chat.py:83 and/or
+SOPRAVVISSUTO jarvis/brain/chat.py:88 vero/falso
+SOPRAVVISSUTO jarvis/web/routes_pc.py:63 if mai vero
+SOPRAVVISSUTO jarvis/web/routes_pc.py:92 if mai vero
+SOPRAVVISSUTO jarvis/web/routes_pc.py:112 if mai vero
+SOPRAVVISSUTO jarvis/web/routes_pc.py:107 if mai vero
+400 / 458
+SOPRAVVISSUTO jarvis/web/routes_pc.py:107 and/or
+SOPRAVVISSUTO jarvis/web/routes_pc.py:129 confronto
+SOPRAVVISSUTO jarvis/web/routes_pc.py:95 vero/falso
+SOPRAVVISSUTO jarvis/web/routes_pc.py:47 and/or
+425 / 458
+SOPRAVVISSUTO jarvis/web/devices.py:44 vero/falso
+SOPRAVVISSUTO jarvis/web/devices.py:46 vero/falso
+450 / 458
+uccisi 404 su 458: 88%

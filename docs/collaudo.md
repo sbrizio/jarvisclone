@@ -1,3 +1,39 @@
+# Collaudo v3 (blocco 7 di /opt/jarvis/docs/prompt di ripartenza.md)
+
+Svolto il 13 novembre 2026 sulla VM `jarvis`. Istanza candidata `jarvis-collaudo` su 127.0.0.1:8001 con l'ambiente
+vero (letto da systemd, mai stampato) e una chiave di collaudo nuova. Letture reali soltanto: nessuna azione su Home
+Assistant, Proxmox, NAS o server.
+
+| # | Prova | Esito | Dettagli |
+|---|-------|-------|----------|
+| 1 | pytest | PASS | 878 test, nessuna rete reale |
+| 2 | Mutazione sui moduli di sicurezza (16 moduli) | PASS | 419 su 458 (91%): prima tornata 88%, poi test per i sopravvissuti di shell, pcs, calls, routes_pc (seconda tornata su quei 4: 226 su 241, 93%); `collaudo/mutazione*.txt`. Restano soprattutto testi dei messaggi e i valori di confirm.py già noti nel v2; da coprire: `shell.py:152` (uscita non JSON dell'agente QEMU) |
+| 3 | Browser headless a 6 misure (1920×1080, 1280×720, Orange Pi 1024×600, tablet nei due versi, telefono) | PASS | console pulita, pannelli pieni, nessuno scorrimento orizzontale, niente scorrimento su schermi larghi; `collaudo/hud-*.png` |
+| 3 | Schede Chat, Casa, Macchine, Memoria su iPhone, tablet, Orange Pi | PASS | nessun errore; `collaudo/v3-*.png` |
+| 4 | Voce end-to-end: Chromium con microfono finto + Gemini Live vero | PASS | wake word OK, 76 kB di audio, Live a freddo 1,10 s, primo audio 1,19 s |
+| 5 | Chat con il router vero (gemini-3.5-lite) | PASS | 3 domande su 3, 1,3-2,7 s; meteo letto con lo strumento; blocco di codice formattato |
+| 6 | Letture reali | PASS | 6 server su 6 rispondono all'agente (status), HA collegato, 19 entità della mappa trovate in HA |
+| 7 | Agent dei computer, programma vero in HTTPS (`tools/prova_agent.py`) | PASS | CA sbagliata rifiutata, abbinamento, comandi in 0,01 s, revoca che ferma l'agent, registro |
+| 8 | Durata 30 minuti con HUD, microfono e schede che girano | PASS | RAM 279 → 289 MB, nessun errore; `collaudo/durata.txt` |
+| 9 | Sicurezza: eco, injection, quota finita, root non consentito, chat che prova a confermare, VM senza accesso root, opnsense per nome e VMID | PASS | con finti (`tests/test_scenari.py`, `test_cervello.py`, `test_macchine.py`, `test_shell.py`) |
+
+## Trovato dal collaudo reale
+- `button.wake_on_lan_2c_56_dc_4b_1b_2f` in HA è **"Wake on LAN NAS"**: la bozza della postazione scrivania avrebbe
+  acceso il NAS. Tolto dalla postazione e dal prompt; il PC non ha ancora un pulsante WoL.
+- `media_player.smart_monitor_m5` è unavailable: la postazione usa `_m5_2`. In HA `light.luce_comodino` e
+  `light.luce_ingresso` hanno i nomi scambiati; `light.scrivania` si chiama "Lampada tavolino".
+- pve2 al 94% di CPU durante il collaudo.
+
+## Limiti
+- Wake word e conferme provate solo con voce sintetica: va provato con la voce vera.
+- Injection, 429 e opnsense solo con finti, mai contro il modello reale; nessuna azione reale provata dalla chat.
+- Sessioni root, Proxmox API, agent su Windows/Mac veri, Comandi rapidi: non provati, mancano chiave root, token,
+  installazioni e iPhone (cose di Stefano).
+- La chat sul modello lite risponde in modo sbrigativo ("la scena del salotto e la postazione": ha saltato buonanotte).
+
+
+---
+
 # Collaudo v2 (blocco E di /opt/jarvis/docs/finale-v2.md)
 
 Svolto il 6-7 novembre 2026 sulla VM `jarvis`, porta 8001, con una `DASHBOARD_KEY` di prova. Nessuna modifica reale a

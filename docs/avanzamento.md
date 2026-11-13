@@ -84,3 +84,7 @@ Comandi bloccati dai permessi: `docs/da-eseguire-come-root.md`.
   servizio notify solo `mobile_app_*` da `config.yaml` → `chiamate.notify` (DA RIEMPIRE). Ogni invio nel registro.
 - Non gestito: l'esito `ios.shortcut_run` (Jarvis legge HA solo via REST, non riceve gli eventi).
 - Test: `tests/test_chiamate.py` (14). Da provare sull'iPhone vero.
+
+## Blocco 7 · Collaudo: fatto (verde)
+Report in `docs/collaudo.md`: 878 test, mutazione 91%, 6 misure headless, voce vera (primo audio 1,19 s), chat vera,
+letture reali (6 server, HA), agent vero in HTTPS, durata 30 minuti (+10 MB). Trovato: il pulsante WoL era del NAS.
