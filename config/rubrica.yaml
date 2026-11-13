@@ -1,0 +1,6 @@
+# Contatti che Jarvis può chiamare o a cui può scrivere tramite i Comandi rapidi dell'iPhone. Solo quelli elencati qui.
+# A sinistra come li dici a voce (minuscolo), a destra il nome esatto nei Contatti dell'iPhone.
+# Esempio:
+#   mamma: Mamma
+#   marco: Marco Rossi
+contatti: {}

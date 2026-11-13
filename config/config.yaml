@@ -36,6 +36,13 @@ pc_agent:                        # agent di Windows e Mac (agent/pc, installator
   ssh_alias:                     # "connettiti a stefanoserver" apre Termius o il terminale verso questo indirizzo
     stefanoserver: 192.168.1.17
 
+chiamate:                        # Comandi rapidi dell'iPhone via notifica dell'app HA (docs/comandi-rapidi.md)
+  notify: ""                     # DA RIEMPIRE: es. mobile_app_iphone_di_stefano (HA > Strumenti > Azioni > notify.)
+  comandi:                       # nome esatto dei Comandi rapidi creati sull'iPhone
+    chiama: Chiama
+    messaggio: Manda messaggio
+    timer: Timer
+
 voice:
   live_models:                   # in ordine: si cambia solo per quota o modello non disponibile
     - gemini-3.8-live

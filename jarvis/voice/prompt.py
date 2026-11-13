@@ -5,7 +5,7 @@ import re
 import time
 from pathlib import Path
 
-from jarvis import house, ops, settings
+from jarvis import calls, house, ops, settings
 from jarvis.brain import conversation, memory
 from jarvis.policy import phrases, rules
 from jarvis.policy.redact import redact
@@ -55,7 +55,7 @@ def build(channel: str = "voce") -> str:
     values = {"memoria": untrusted("note", notes) if notes else "Nessuna nota.", "profilo": profile(), "nome": p["nome"], "tono": p["tono"], "lunghezza": p["lunghezza"],
               "ora": f"{GIORNI[now.tm_wday]} {time.strftime('%d/%m/%Y %H:%M', now)}",
               "server": ops.describe_hosts(), "entita": _entities(), "stile": STILE.get(channel, STILE["voce"]),
-              "casa": house.describe(), "conversazione": untrusted("conversazione", talk) if talk else "Nessuna."}
+              "casa": house.describe(), "rubrica": ", ".join(calls.contacts()) or "nessuno", "conversazione": untrusted("conversazione", talk) if talk else "Nessuna."}
     text = (Path(__file__).parent / "prompt.txt").read_text()
     for key, value in values.items():
         text = text.replace("{" + key + "}", value)

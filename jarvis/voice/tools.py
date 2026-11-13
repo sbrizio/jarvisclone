@@ -8,7 +8,7 @@ import re
 import time
 from typing import Callable
 
-from jarvis import audit, camera, events, house, machines, ops, pcs, shell
+from jarvis import audit, calls, camera, events, house, machines, ops, pcs, shell
 from jarvis.brain import deep, memory, web_search
 from jarvis.policy.redact import redact
 from jarvis.policy.untrusted import untrusted
@@ -49,6 +49,9 @@ DECLARATIONS = [
           "programma), comando (riga di comando), ssh (apre Termius o il terminale verso un host, un alias o un IP di casa), "
           "spegni, sospendi, volume (su, giù, muto o 0-100), screenshot. computer: vuoto = quello della postazione attiva.",
           ["azione"], azione=_S, argomento=_S, computer=_S),
+    _decl("telefono", "iPhone di Stefano tramite i Comandi rapidi: manda una notifica, parte quando Stefano la tocca. "
+          "azione: chiama, messaggio, timer. contatto: solo quelli della rubrica. testo: per messaggio. minuti: per timer.",
+          ["azione"], azione=_S, contatto=_S, testo=_S, minuti=_I),
     _decl("elenca_macchine", "Elenco di tutte le macchine (hosts.yaml e Proxmox): livello, stato, sessioni root.", []),
     _decl("conferma_vocale", "Da chiamare quando Stefano risponde a una richiesta di conferma.", ["codice"], codice=_S),
     _decl("annulla_azione", "Annulla un'azione in attesa.", ["codice"], codice=_S),
@@ -163,6 +166,9 @@ class ToolBox:
             return await self._ops(shell.run_command, a.get("host", ""), a.get("livello", ""), a.get("comando", ""))
         if name == "computer":
             return await self._ops(pcs.request, a.get("azione", ""), a.get("argomento", ""), a.get("computer", ""))
+        if name == "telefono":
+            return await self._ops(calls.request, a.get("azione", ""), a.get("contatto", ""), a.get("testo", ""),
+                                   a.get("minuti", ""))
         if name == "elenca_macchine":
             return await asyncio.to_thread(machines.describe)
         if name == "chiudi_sessione":

@@ -87,3 +87,10 @@ def catalog(risk_table: dict[str, str], allowed: dict[str, set]) -> list[dict]:
             "actions": sorted(allowed.get(eid.split(".")[0], [])),
         })
     return out
+
+
+def notify(service: str, title: str, message: str, data: dict | None = None) -> None:
+    """notify.<service> dell'app Home Assistant (es. la notifica che avvia un Comando rapido sull'iPhone)."""
+    r = requests.post(_url(f"/api/services/notify/{service}"), headers=_headers(),
+                      json={"title": title, "message": message, **({"data": data} if data else {})}, timeout=10)
+    r.raise_for_status()

@@ -74,3 +74,13 @@ Comandi bloccati dai permessi: `docs/da-eseguire-come-root.md`.
   della CA di Caddy) e indirizzo: Windows (winget + Utilità di pianificazione), Mac (LaunchAgent). Guida:
   `docs/agent-pc.md`. Wake on LAN resta il pulsante di HA (MAC da confermare).
 - Test: `tests/test_pc.py` (37). Prova vera `tools/prova_agent.py`: VERDE. Non provato su Windows e Mac veri.
+
+## Blocco 6 · Chiamate con i Comandi rapidi: fatto
+- Verificato cosa permette iOS (fonti in `docs/comandi-rapidi.md`): nessun avvio da server; la notifica dell'app HA con
+  la chiave `shortcut` avvia il Comando rapido al tocco. L'innesco "Notifica" senza tocco esiste solo in iOS 27 beta e
+  non filtra: scartato per chiamate e messaggi.
+- `jarvis/calls.py` + `ha.notify`: strumento `telefono` (chiama, messaggio, timer); solo i contatti di
+  `config/rubrica.yaml` (vuota: li abilita Stefano); testo con redact, al massimo 300 caratteri; timer 1-600 minuti;
+  servizio notify solo `mobile_app_*` da `config.yaml` → `chiamate.notify` (DA RIEMPIRE). Ogni invio nel registro.
+- Non gestito: l'esito `ios.shortcut_run` (Jarvis legge HA solo via REST, non riceve gli eventi).
+- Test: `tests/test_chiamate.py` (14). Da provare sull'iPhone vero.
