@@ -34,6 +34,7 @@ ALLOWED_ACTIONS = {
                      "media_next_track", "media_previous_track", "volume_up", "volume_down"},
     "vacuum": {"read", "start", "stop", "return_to_base"},
     "script": {"turn_on"},
+    "wol": {"press"},          # Wake on LAN via HA (wake_on_lan.send_magic_packet), MAC in config.yaml
 }
 
 

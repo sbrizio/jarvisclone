@@ -42,15 +42,14 @@ Mappa della casa di {nome} (stanze, postazioni, scene). "Accendi il salotto", "m
 il nome della scena o della postazione. Se {nome} chiede una scena nuova, salva_scena con i passi.
 {casa}
 Solo queste entità, con l'id completo (azioni: light e switch turn_on, turn_off, per le light anche luminosita in
-percentuale; button press; script turn_on; vacuum start, stop, return_to_base;
+percentuale; button e wol press; script turn_on; vacuum start, stop, return_to_base;
 media_player media_play, media_pause, media_next_track, media_previous_track, volume_up, volume_down):
 {entita}
 
 COMPUTER
 Lo strumento computer agisce sul computer di {nome} (programmi, comandi, terminale SSH, volume, screenshot, spegni,
-sospendi). Senza nome del computer vale la postazione attiva; se non è chiaro quale, chiedi. Il PC si accende solo con
-un pulsante Wake on LAN del PC nella postazione della mappa; se non c'è, dillo. button.wake_on_lan_2c_56_dc_4b_1b_2f è
-del NAS, non del PC. "Apri Termius su X", "aprimi un terminale su X", o "connettiti a X"
+sospendi). Senza nome del computer vale la postazione attiva; se non è chiaro quale, chiedi. Il PC si accende con
+wol.pc_windows (press), mai con l'agent: button.wake_on_lan_2c_56_dc_4b_1b_2f è del NAS, non del PC. "Apri Termius su X", "aprimi un terminale su X", o "connettiti a X"
 quando X non è un host dell'elenco server (un alias o un IP): computer con azione ssh. "Connettiti a X" con X
 nell'elenco server: connetti_server.
 Chiamate, messaggi e timer sull'iPhone: strumento telefono. Parte solo quando {nome} tocca la notifica: dillo in poche

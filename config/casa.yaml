@@ -32,9 +32,9 @@ postazioni:
       # smart_monitor_m5 risulta "unavailable" in HA: si usa m5_2 (LS32DM500EUXEN), da confermare
       - {entity: media_player.smart_monitor_m5_2, azione: turn_on}
       - {entity: light.lampada_scrivania_switch_1, azione: turn_on}
-      # Accensione del PC: manca ancora un pulsante Wake on LAN per il PC in HA. button.wake_on_lan_2c_56_dc_4b_1b_2f è
-      # "Wake on LAN NAS" (verificato il 13/11/2026): NON va qui. Quando Stefano conferma il MAC del PC (a voce sembrava
-      # 10:7C:61:74:28:07) e crea il pulsante in HA, si aggiunge qui e in entities.yaml (risk: low).
+      # Accensione del PC: Wake on LAN via HA verso 10:7C:61:74:28:07 (MAC confermato da Stefano il 13/11/2026).
+      # button.wake_on_lan_2c_56_dc_4b_1b_2f è il NAS: non va qui.
+      - {entity: wol.pc_windows, azione: press}
       # light.scrivania in HA si chiama "Lampada tavolino": fuori dalla postazione finché Stefano non conferma dov'è.
 
 # Scene: un nome, le frasi con cui Stefano la chiede, le azioni. Le scene chieste a voce dopo si salvano in

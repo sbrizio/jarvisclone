@@ -68,7 +68,9 @@ riavvii_e_spegnimenti:
     risk: high
 
 wake_on_lan:
-  - id: button.wake_on_lan_2c_56_dc_4b_1b_2f
+  - id: button.wake_on_lan_2c_56_dc_4b_1b_2f      # è il NAS ("Wake on LAN NAS" in HA)
+    risk: low
+  - id: wol.pc_windows                             # PC Windows: MAC in config.yaml (wake_on_lan), via HA
     risk: low
 
 musica_e_media:

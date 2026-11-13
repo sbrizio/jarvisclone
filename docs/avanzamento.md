@@ -104,7 +104,8 @@ letture reali (6 server, HA), agent vero in HTTPS, durata 30 minuti (+10 MB). Tr
 2. `sudo /opt/jarvis-v2/tools/rigenera-chiavi.sh` (chiavi condivise in chat), poi nuova chiave in Mark LV e nei browser.
 3. Certificato su iPhone, iPad, Mac, Windows (`/ca`); "Aggiungi alla schermata Home" sull'iPhone.
 4. Rivedere `config/profilo.md` e `config/casa.yaml` (bozze; nomi scambiati in HA tra comodino e ingresso).
-5. MAC del PC per iscritto e pulsante Wake on LAN del PC in HA (quello attuale è del NAS), poi in entities.yaml e casa.yaml.
+5. ~~MAC del PC~~ fatto il 13/11: `wol.pc_windows` → 10:7C:61:74:28:07 via HA. Resta: WoL attivo nel BIOS e nella scheda di rete.
+   Chiavi rigenerate da Stefano il 13/11.
 6. Token Proxmox in sola lettura: `pveum user add jarvis@pve`, `pveum aclmod / -user jarvis@pve -role PVEAuditor`,
    `pveum user token add jarvis@pve hud --privsep 0`; in `.env`: `PROXMOX_TOKEN=jarvis@pve!hud=<segreto>`; riavvio.
 7. Chiave root: `tools/prepara-chiave-root.sh`, riga in authorized_keys di pve, pve2 e linuxserver (ai container basta il nodo).

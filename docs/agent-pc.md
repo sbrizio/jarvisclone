@@ -31,11 +31,12 @@ L'agent gira con i tuoi permessi, non da amministratore: i comandi che chiedono 
 4. Al primo screenshot macOS chiede **Registrazione schermo** per python3; al primo comando su app, **Automazione**.
 
 ## Accensione del PC
-Non passa dall'agent ma da un pulsante Wake on LAN di Home Assistant. Oggi **non c'è un pulsante per il PC**:
-`button.wake_on_lan_2c_56_dc_4b_1b_2f` in HA si chiama "Wake on LAN NAS" (verificato nel collaudo del 13/11/2026).
-Serve: il MAC del PC confermato per iscritto (`ipconfig /all`, scheda via cavo; a voce sembrava 10:7C:61:74:28:07), un
-pulsante WoL in HA per quel MAC, poi l'id in `entities.yaml` (risk: low) e nella postazione di `casa.yaml`.
-WoL di solito funziona solo via cavo.
+Non passa dall'agent: Jarvis chiede a Home Assistant di mandare il pacchetto Wake on LAN (servizio
+`wake_on_lan.send_magic_packet`) al MAC del PC, 10:7C:61:74:28:07 (confermato il 13/11/2026). È l'entità virtuale
+`wol.pc_windows` (entities.yaml, rischio low; MAC in config.yaml → `wake_on_lan`), anche nella postazione "scrivania".
+`button.wake_on_lan_2c_56_dc_4b_1b_2f` è il NAS. Perché funzioni: PC via cavo e Wake on LAN attivo nel BIOS/UEFI e
+nella scheda di rete (Gestione dispositivi → scheda → Risparmio energia: "Consenti al dispositivo di riattivare il
+computer"; Avanzate: "Wake on Magic Packet"); meglio disattivare l'avvio rapido di Windows.
 
 ## Termius e SSH
 "Connettiti a stefanoserver" (o "apri un terminale su 192.168.1.17") apre `ssh://indirizzo` sul computer della

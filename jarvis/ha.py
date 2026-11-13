@@ -89,6 +89,13 @@ def catalog(risk_table: dict[str, str], allowed: dict[str, set]) -> list[dict]:
     return out
 
 
+def wake(mac: str) -> None:
+    """Pacchetto Wake on LAN mandato da Home Assistant (servizio wake_on_lan.send_magic_packet)."""
+    r = requests.post(_url("/api/services/wake_on_lan/send_magic_packet"), headers=_headers(), json={"mac": mac},
+                      timeout=10)
+    r.raise_for_status()
+
+
 def notify(service: str, title: str, message: str, data: dict | None = None) -> None:
     """notify.<service> dell'app Home Assistant (es. la notifica che avvia un Comando rapido sull'iPhone)."""
     r = requests.post(_url(f"/api/services/notify/{service}"), headers=_headers(),

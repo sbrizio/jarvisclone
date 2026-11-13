@@ -133,7 +133,8 @@ Con `JARVIS_TEST_MODE=1` si attiva `/api/test/voice`.
 
 - API di Proxmox in sola lettura solo con `PROXMOX_TOKEN` in .env (lo crea Stefano); senza, l'elenco è hosts.yaml.
   Root nei container: `pct exec` dal nodo; nelle VM: SSH root o agente QEMU (`shell.plan/probe`).
-- `button.wake_on_lan_2c_56_dc_4b_1b_2f` è il WoL del NAS, non del PC: il pulsante del PC non esiste ancora.
+- Accensione del PC: entità virtuale `wol.pc_windows` (rules.ALLOWED_ACTIONS `wol`: solo press), MAC in config.yaml
+  `wake_on_lan`, pacchetto mandato da HA (`ha.wake`). `button.wake_on_lan_2c_56_dc_4b_1b_2f` è il NAS.
 - Le operazioni in background pubblicano l'esito sul bus con `source="ops"`; la voce della fase 1 si iscriverà
   per leggerlo ad alta voce.
 - Mark LV (`CLIENT_KEY`) conferma **solo** azioni medium sul canale `voice`, e solo se il testo sentito vale come
