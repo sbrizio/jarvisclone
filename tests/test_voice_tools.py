@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis import actions, camera, house, machines, ops, settings, shell
+from jarvis import actions, camera, house, machines, ops, pcs, settings, shell
 from jarvis.brain import deep, memory, web_search
 from jarvis.policy import confirmations
 from jarvis.voice import prompt, tools
@@ -71,6 +71,8 @@ BACKENDS = {
                     {"status": "error", "detail": SECRET}, (("cinema", "film", "light.prova turn_off", "voce"), {})),
     "attiva_scena": ({"nome": "cinema"}, house, "steps_of", None, (("cinema",), {})),
     "elenca_macchine": ({}, machines, "describe", {"status": "ok", "state": SECRET}, ((), {})),
+    "computer": ({"azione": "comando", "argomento": "dir", "computer": "pc"}, pcs, "request",
+                 {"status": "ok", "state": SECRET}, (("comando", "dir", "pc"), {"by": "voce"})),
 }
 
 

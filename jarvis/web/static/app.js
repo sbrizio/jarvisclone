@@ -46,7 +46,7 @@
     if (!rows.length) bubble('sys', 'Scrivi qui: stesso Jarvis della voce. Le conferme si danno solo a voce.');
   };
   window.onJarvisEvent = e => {
-    if (['root_sessions', 'terminal'].includes(e.type) && document.body.dataset.view === 'macchine') loaders.macchine();
+    if (['root_sessions', 'terminal', 'pc_screenshot'].includes(e.type) && document.body.dataset.view === 'macchine') loaders.macchine();
     if (!historyLoaded) return;
     if (e.type === 'heard') bubble('me', e.text, e.by === 'chat' ? '' : 'a voce');
     else if (e.type === 'say') bubble('', e.text, e.by === 'chat' ? '' : 'a voce');
@@ -105,6 +105,7 @@
   /* ---------- macchine ---------- */
   const LEVEL = {limited: 'limited (agente)', root: 'root', both: 'limited e root'};
   loaders.macchine = async () => {
+    loadPcs();
     const d = await get('/api/machines');
     if (!d) return;
     const box = $('macchine'), now = Date.now() / 1000;
@@ -138,6 +139,41 @@
                   el('pre', t.ok ? '' : 'off', t.output));
     }
   };
+
+  /* ---------- computer ---------- */
+  async function loadPcs() {
+    const list = await get('/api/pcs');
+    if (!list) return;
+    const box = $('pcs');
+    box.replaceChildren();
+    if (!list.length) box.append(el('div', 'empty', 'Nessun computer abbinato: scarica l\'installatore e genera un codice'));
+    for (const pc of list) {
+      const row = el('div', 'pend', `${pc.name} · ${pc.os} · ${pc.online ? 'collegato' : 'scollegato'} `);
+      if (pc.screenshot) {
+        const v = el('button', '', 'Screenshot');
+        v.onclick = async () => {
+          const r = await fetch('/api/pc/screenshot/' + encodeURIComponent(pc.name), {headers: H()});
+          if (r.ok) { const img = $('pcshot'); img.src = URL.createObjectURL(await r.blob()); img.style.display = 'block'; }
+        };
+        row.append(v);
+      }
+      const b = el('button', 'no', 'Revoca');
+      b.onclick = async () => { if (confirm(`Revocare ${pc.name}? L'agent smette di ricevere comandi.`)) { await post('/api/pcs/revoke', {id: pc.id}); loadPcs(); } };
+      row.append(b);
+      box.append(row);
+    }
+  }
+  $('pccode').onclick = async () => {
+    const c = await post('/api/pc/code', {});
+    $('pccodeout').textContent = c.code ? `Codice per l'installatore: ${c.code} (5 minuti, una volta sola)` : 'Errore';
+  };
+  async function download(system, name) {
+    const r = await fetch('/api/pc/installer/' + system, {headers: H()});
+    if (!r.ok) return addLog('error', 'Installatore: ' + r.status);
+    const a = el('a'); a.href = URL.createObjectURL(await r.blob()); a.download = name; document.body.append(a); a.click(); a.remove();
+  }
+  $('inst-win').onclick = () => download('windows', 'installa-jarvis-agent.ps1');
+  $('inst-mac').onclick = () => download('mac', 'installa-jarvis-agent.sh');
 
   /* ---------- memoria ---------- */
   loaders.memoria = async () => {

@@ -25,6 +25,17 @@ server_access:
   root_session_minutes: 15
   confirm_destructive: true              # false: nella sessione root anche i distruttivi partono subito (opnsense no)
 
+pc_agent:                        # agent di Windows e Mac (agent/pc, installatori dalla dashboard)
+  rischio:                       # low = subito, medium = una conferma a voce, high = due. Cancellare e formattare
+    programma: low               # (riconosciuti nel comando) e spegni sono sempre high.
+    comando: low
+    ssh: low
+    sospendi: low
+    volume: low
+    screenshot: low
+  ssh_alias:                     # "connettiti a stefanoserver" apre Termius o il terminale verso questo indirizzo
+    stefanoserver: 192.168.1.17
+
 voice:
   live_models:                   # in ordine: si cambia solo per quota o modello non disponibile
     - gemini-3.8-live

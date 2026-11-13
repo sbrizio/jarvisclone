@@ -60,3 +60,17 @@ Comandi bloccati dai permessi: `docs/da-eseguire-come-root.md`.
   toglie). I VMID delle macchine never_stop si ricavano anche dall'elenco di Proxmox.
 - Test: `tests/test_macchine.py` (19), `tests/test_shell.py` aggiornato. Nessuna prova reale: mancano il token Proxmox e
   la chiave root (cose di Stefano).
+
+## Blocco 5 · Agent Windows e Mac: fatto
+- `agent/pc/jarvis_agent.py`: Python 3.10+, solo libreria standard; long-poll HTTPS verso `/api/pc/next` con la CA di
+  Jarvis (`ca.crt` accanto), token per computer in `token.txt` (600). Azioni: programma, comando, ssh (`ssh://` →
+  Termius o terminale), spegni, sospendi, volume, screenshot. 401 = revocato: si ferma.
+- `jarvis/pcs.py` + `web/routes_pc.py`: codice monouso dalla dashboard (6 cifre, 5 minuti, 5 tentativi), solo sha256
+  in `state/pcs.json`, revoca, coda per computer, esiti con redact e nel registro, screenshot solo in RAM. Rischi da
+  `config.yaml` → `pc_agent.rischio`; spegni e i comandi che cancellano o formattano sempre high (due conferme a voce).
+  SSH solo verso host di hosts.yaml, alias (`pc_agent.ssh_alias`: stefanoserver → 192.168.1.17) o IP privati.
+- Quale computer: quello nominato, poi la postazione attiva di `casa.yaml`, poi l'unico collegato; altrimenti chiede.
+- Strumento `computer`; installatori generati dalla dashboard con dentro agent, CA (`state/ca.crt`, copia pubblica
+  della CA di Caddy) e indirizzo: Windows (winget + Utilità di pianificazione), Mac (LaunchAgent). Guida:
+  `docs/agent-pc.md`. Wake on LAN resta il pulsante di HA (MAC da confermare).
+- Test: `tests/test_pc.py` (37). Prova vera `tools/prova_agent.py`: VERDE. Non provato su Windows e Mac veri.

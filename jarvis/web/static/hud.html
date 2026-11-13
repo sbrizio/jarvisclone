@@ -194,6 +194,11 @@ body[data-view="chat"] #v-chat { display: flex; }
 </section>
 <section class="view" id="v-macchine" aria-label="Macchine">
   <div class="pendbar"></div>
+  <section class="panel" style="margin-bottom:12px"><h2>Computer (agent Windows e Mac)</h2>
+    <div class="btns" style="justify-content:flex-start"><button id="pccode">Codice per un computer</button>
+      <button id="inst-win">Installatore Windows</button><button id="inst-mac">Installatore Mac</button></div>
+    <div id="pccodeout" role="status"></div><div id="pcs"></div><img id="pcshot" alt="Ultimo screenshot" style="max-width:100%;display:none;margin-top:8px">
+  </section>
   <div class="cards" id="macchine"></div>
   <section class="panel" style="margin-top:12px"><h2>Terminale delle sessioni</h2><div id="mterm"></div></section>
 </section>
