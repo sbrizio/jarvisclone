@@ -17,7 +17,9 @@ jarvis:
   host: 192.168.1.230                    # IP della VM jarvis: è anche la provenienza ammessa dagli agenti (from=)
   dashboard_port: 8000
   confirm_timeout_seconds: 60
-  never_stop_vmids: []                   # VMID di opnsense su Proxmox: qm/pct su questi numeri sono negati. Da riempire.
+  # Macchine che non si fermano mai (per nome): solo letture, a qualunque livello. Per togliere la regola: never_stop: []
+  never_stop: [opnsense]
+  never_stop_vmids: []                   # VMID in più da proteggere; con il token Proxmox quelli di opnsense si trovano da soli
 
 server_access:
   root_session_minutes: 15

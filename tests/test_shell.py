@@ -1,5 +1,6 @@
 """Accesso ai server a due livelli: chi può cosa, sessioni a tempo, distruttivi, opnsense, output come dato."""
 import asyncio
+import json
 import time
 
 import pytest
@@ -159,11 +160,23 @@ def test_distruttivi_chiedono_conferma_high(ssh, cmd):
     assert ssh.calls == []
 
 
-@pytest.mark.parametrize("cmd", ["ls -la /", "df -h", "systemctl status ncpa", "cat /var/log/syslog", "rm /tmp/x",
-                                 "uptime", "docker ps", "journalctl -n 5", "apt list --upgradable", "grep -r x /etc"])
-def test_comandi_normali_partono_subito(ssh, cmd):
+@pytest.mark.parametrize("cmd", ["ls -la /", "df -h", "systemctl status ncpa", "cat /var/log/syslog", "uptime",
+                                 "docker ps", "journalctl -n 5", "grep -r x /etc", "qm list", "free -m", "ip a",
+                                 "hostname -I", "date +%F", "ss -tlnp", "tail -n 50 /var/log/syslog"])
+def test_letture_della_lista_partono_subito(ssh, cmd):
     open_root()
     assert shell.run_command("nodo1", "root", cmd)["status"] == "ok", cmd
+
+
+@pytest.mark.parametrize("cmd", ["rm /tmp/x", "apt list --upgradable", "systemctl restart ncpa", "touch /tmp/x",
+                                 "ip link set eth0 down", "ifconfig eth0 down", "hostname nuovo", "date -s 2020-01-01",
+                                 "ss -K dst 10.0.0.1", "journalctl --vacuum-size=1M", "cat a; ls", "ls > /tmp/x",
+                                 "docker restart x", "apt install x", "echo ciao"])
+def test_tutto_il_resto_chiede_una_conferma(ssh, cmd):
+    open_root()
+    res = shell.run_command("nodo1", "root", cmd)
+    assert res["status"] == "needs_confirmation" and res["risk"] in ("medium", "high"), cmd
+    assert ssh.calls == []
 
 
 def test_distruttivo_confermato_parte(ssh, actions_log):
@@ -185,10 +198,11 @@ def test_distruttivo_confermato_a_sessione_scaduta_non_parte(ssh):
     assert ssh.calls == []
 
 
-def test_senza_confirm_destructive_parte_subito(ssh, jroot):
+def test_senza_confirm_destructive_basta_una_conferma(ssh, jroot):
     config(jroot, confirm_destructive=False)
     open_root()
-    assert shell.run_command("nodo1", "root", "reboot")["status"] == "ok"
+    res = shell.run_command("nodo1", "root", "reboot")
+    assert res["status"] == "needs_confirmation" and res["risk"] == "medium" and ssh.calls == []
 
 
 @pytest.mark.parametrize("value", [True, None, "false", 0])
@@ -231,7 +245,7 @@ def test_vm_di_opnsense_per_numero(ssh, jroot):
     config(jroot, confirm_destructive=False)
     open_root("pve")
     assert shell.run_command("pve", "root", "qm stop 100")["status"] == "denied"
-    assert shell.run_command("pve", "root", "qm stop 1001")["status"] == "ok"
+    assert shell.run_command("pve", "root", "qm stop 1001")["status"] == "needs_confirmation"
     assert shell.run_command("pve", "root", "qm status 100")["status"] == "ok"
 
 
@@ -240,7 +254,9 @@ def test_vm_di_opnsense_per_numero(ssh, jroot):
 def test_registro_senza_segreti_e_output_filtrato(ssh, actions_log):
     ssh.out = "password=hunter2\nfine"
     open_root()
-    res = shell.run_command("nodo1", "root", "mysql --password=hunter2 -e x")
+    cid = shell.run_command("nodo1", "root", "mysql --password=hunter2 -e x")["confirm_id"]
+    assert "hunter2" not in json.dumps(confirmations.list_pending())
+    res = confirmations.confirm(cid, "voice", "voce")
     assert "hunter2" not in res["state"] and not any("hunter2" in line for line in actions_log())
 
 
@@ -270,11 +286,6 @@ def test_strumenti_connetti_e_chiudi(ssh):
     assert res["status"] == "denied" and "hosts.yaml" in res["detail"]
     open_root()
     assert asyncio.run(box.run("chiudi_sessione", {"host": "nodo1"}))["status"] == "ok"
-
-
-def test_il_vero_hosts_yaml_parte_limited():
-    from tests.test_ops import ROOT
-    assert all(h["access"] == "limited" for h in settings.load(ROOT).hosts.values())
 
 
 # ---------------- trovati dalla prova di mutazione ----------------

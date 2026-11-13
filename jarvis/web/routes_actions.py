@@ -5,7 +5,7 @@ import asyncio
 from fastapi import APIRouter, Cookie, Header, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 
-from jarvis import settings, shell
+from jarvis import machines, settings, shell
 from jarvis.policy import confirmations
 from jarvis.web import auth, hub
 
@@ -41,6 +41,13 @@ async def api_request(body: ActionIn, x_jarvis_key: str | None = Header(None), j
 async def api_reject(body: ConfirmIn, x_jarvis_key: str | None = Header(None), jarvis_device: str | None = Cookie(None)):
     auth.require_dashboard(x_jarvis_key, jarvis_device)
     return await hub.do_reject(body.confirm_id, "dashboard")
+
+
+@router.get("/api/machines")
+async def api_machines(x_jarvis_key: str | None = Header(None), jarvis_device: str | None = Cookie(None)):
+    """Macchine, livelli e sessioni root, più il terminale delle sessioni. Solo letture."""
+    auth.require_dashboard(x_jarvis_key, jarvis_device)
+    return {"machines": await asyncio.to_thread(machines.inventory), "terminal": list(shell.TERMINAL)}
 
 
 @router.post("/api/root/close")

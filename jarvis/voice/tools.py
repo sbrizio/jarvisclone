@@ -8,7 +8,7 @@ import re
 import time
 from typing import Callable
 
-from jarvis import audit, camera, events, house, ops, shell
+from jarvis import audit, camera, events, house, machines, ops, shell
 from jarvis.brain import deep, memory, web_search
 from jarvis.policy.redact import redact
 from jarvis.policy.untrusted import untrusted
@@ -45,6 +45,7 @@ DECLARATIONS = [
           "aperta. livello limited: solo operazioni dell'agente.", ["host", "livello", "comando"],
           host=_S, livello=_S, comando=_S),
     _decl("chiudi_sessione", "Chiude la sessione root su un host.", ["host"], host=_S),
+    _decl("elenca_macchine", "Elenco di tutte le macchine (hosts.yaml e Proxmox): livello, stato, sessioni root.", []),
     _decl("conferma_vocale", "Da chiamare quando Stefano risponde a una richiesta di conferma.", ["codice"], codice=_S),
     _decl("annulla_azione", "Annulla un'azione in attesa.", ["codice"], codice=_S),
     _decl("telecamera", "Telecamera, solo se richiesta. azione: accendi, spegni, guarda (ricevi un'immagine).",
@@ -68,7 +69,7 @@ DECLARATIONS = [
 ]
 
 # Strumenti il cui risultato può contenere output dei server.
-_SERVER_OUTPUT = {"server_operazione", "proponi_script", "pianifica_script", "conferma_vocale", "esegui_comando",
+_SERVER_OUTPUT = {"elenca_macchine", "server_operazione", "proponi_script", "pianifica_script", "conferma_vocale", "esegui_comando",
                   "connetti_server", "chiudi_sessione"}
 
 
@@ -156,6 +157,8 @@ class ToolBox:
             return await self._ops(shell.connect, a.get("host", ""), a.get("livello", ""))
         if name == "esegui_comando":
             return await self._ops(shell.run_command, a.get("host", ""), a.get("livello", ""), a.get("comando", ""))
+        if name == "elenca_macchine":
+            return await asyncio.to_thread(machines.describe)
         if name == "chiudi_sessione":
             return await self._ops(shell.close, a.get("host", ""))
         if name == "conferma_vocale":

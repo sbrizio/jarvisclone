@@ -43,3 +43,20 @@ Comandi bloccati dai permessi: `docs/da-eseguire-come-root.md`.
 - Interfaccia: schede HUD / Chat / Casa / Macchine / Memoria (`static/app.js`, solo textContent), attese con Annulla
   in ogni scheda. Provata headless a 1280×720, 1024×600 e iPhone: nessun errore, niente scorrimento orizzontale.
 - Test: `tests/test_cervello.py` (20). Non provato con un LLM vero: va nel collaudo (blocco 7).
+
+## Blocco 4 · Macchine: fatto
+- `jarvis/proxmox.py`: API di Proxmox in sola lettura (`PROXMOX_TOKEN` in .env, `utente@realm!nome=segreto`, ruolo
+  PVEAuditor), cache 60 s, template esclusi. Senza token: solo hosts.yaml. `jarvis/machines.py` unisce hosts.yaml e
+  Proxmox (per vmid): una macchina nuova compare come limited senza operazioni finché non entra in hosts.yaml.
+  Strumento `elenca_macchine`, `GET /api/machines`, scheda Macchine con sessioni root (Chiudi) e terminale.
+- hosts.yaml: `access: both` su tutte (scelta di Stefano), `guest: {node, vmid, type}` per VM e container.
+- Vie d'ingresso root (`shell.plan/probe/_exec`): container con `pct exec` dal nodo (comando in `sh -c` con
+  shlex.quote); VM con SSH root, e se la chiave non entra con l'agente QEMU (`qm guest exec`, esito JSON); se non c'è né
+  l'una né l'altro Jarvis lo dice, propone la preparazione e non chiede conferme (`NO_ROUTE` nel registro).
+- Regola nuova della sessione root: partono subito solo le letture di `shell.READ_ONLY` (ls, cat, df, systemctl status,
+  journalctl, qm list e simili; ip/ifconfig/hostname/date/ss/journalctl solo nelle forme di lettura); tutto il resto
+  chiede conferma: medium, high se distruttivo. `confirm_destructive: false` ora vuol dire una conferma sola, mai zero.
+- never_stop: elenco in `config.yaml` (`jarvis.never_stop: [opnsense]`, default opnsense se la chiave manca; `[]` la
+  toglie). I VMID delle macchine never_stop si ricavano anche dall'elenco di Proxmox.
+- Test: `tests/test_macchine.py` (19), `tests/test_shell.py` aggiornato. Nessuna prova reale: mancano il token Proxmox e
+  la chiave root (cose di Stefano).

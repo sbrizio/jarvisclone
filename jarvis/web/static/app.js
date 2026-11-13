@@ -46,6 +46,7 @@
     if (!rows.length) bubble('sys', 'Scrivi qui: stesso Jarvis della voce. Le conferme si danno solo a voce.');
   };
   window.onJarvisEvent = e => {
+    if (['root_sessions', 'terminal'].includes(e.type) && document.body.dataset.view === 'macchine') loaders.macchine();
     if (!historyLoaded) return;
     if (e.type === 'heard') bubble('me', e.text, e.by === 'chat' ? '' : 'a voce');
     else if (e.type === 'say') bubble('', e.text, e.by === 'chat' ? '' : 'a voce');
@@ -98,6 +99,43 @@
       card.append(el('h2', '', room));
       for (const ids of Object.values(groups)) for (const id of ids || []) card.append(device(id, d.stati[id]));
       box.append(card);
+    }
+  };
+
+  /* ---------- macchine ---------- */
+  const LEVEL = {limited: 'limited (agente)', root: 'root', both: 'limited e root'};
+  loaders.macchine = async () => {
+    const d = await get('/api/machines');
+    if (!d) return;
+    const box = $('macchine'), now = Date.now() / 1000;
+    box.replaceChildren();
+    for (const m of d.machines) {
+      const card = el('section', 'panel');
+      card.append(el('h2', '', m.name));
+      const kv = el('dl', 'kv');
+      const rows = [['Tipo', m.kind || 'host'], ['Indirizzo', m.address], ['Livello', LEVEL[m.access] || m.access],
+                    ['Stato', m.status], ['Proxmox', m.vmid ? `${m.node} · ${m.vmid}` : null],
+                    ['Operazioni', (m.ops || []).join(', ')]];
+      for (const [k, v] of rows) kv.append(el('dt', '', k), el('dd', '', v === null || v === undefined || v === '' ? '—' : v));
+      card.append(kv);
+      if (m.new) card.append(el('div', 'empty', 'Nuova: resta limited senza operazioni finché non è in hosts.yaml'));
+      if (m.never_stop) card.append(el('div', 'off', 'Non si ferma mai: solo letture'));
+      if (m.root_until && m.root_until > now) {
+        const left = Math.round(m.root_until - now), row = el('div', 'pend');
+        row.append(el('span', 'off', `Sessione root aperta · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} `));
+        const b = el('button', 'no', 'Chiudi');
+        b.onclick = async () => { await post('/api/root/close', {host: m.name}); loaders.macchine(); };
+        row.append(b);
+        card.append(row);
+      }
+      box.append(card);
+    }
+    const term = $('mterm');
+    term.replaceChildren();
+    if (!d.terminal.length) term.append(el('div', 'empty', 'Nessun comando'));
+    for (const t of d.terminal) {
+      term.append(el('div', 'cmd' + (t.level === 'root' ? ' root' : ''), `${t.ts} ${t.host}${t.level === 'root' ? '#' : '$'} ${t.command}`),
+                  el('pre', t.ok ? '' : 'off', t.output));
     }
   };
 

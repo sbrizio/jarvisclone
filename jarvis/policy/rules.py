@@ -10,9 +10,15 @@ import re
 
 from jarvis import settings
 
-# Macchine che non si fermano mai. Sta nel codice e non in un YAML: vale anche se un giorno entrano in hosts.yaml
-# o in entities.yaml. Si possono leggere, non toccare.
+# Macchine che non si fermano mai: si possono leggere, non toccare, a qualunque livello. Vale per nome, anche se un
+# giorno entrano in hosts.yaml o in entities.yaml. Elenco in config.yaml (jarvis.never_stop); se la chiave manca vale
+# NEVER_STOP. Stefano può togliere la regola solo lì (config di root, che il modello non può scrivere).
 NEVER_STOP = ("opnsense",)
+
+
+def never_stop_names() -> tuple[str, ...]:
+    value = (settings.get().config.get("jarvis") or {}).get("never_stop", NEVER_STOP)
+    return tuple(str(n).lower() for n in value) if isinstance(value, (list, tuple)) else NEVER_STOP
 
 VALID_RISKS = ("low", "medium", "high")
 
@@ -66,7 +72,7 @@ def allowed_actions(entity_id: str) -> set[str]:
 def never_stop(*names) -> bool:
     """True se uno dei nomi riguarda una macchina dell'elenco, comunque sia scritto (OPNsense, opn-sense)."""
     text = re.sub(r"[^a-z0-9]", "", " ".join(str(n) for n in names).lower())
-    return any(n in text for n in NEVER_STOP)
+    return any(re.sub(r"[^a-z0-9]", "", n) in text for n in never_stop_names() if re.sub(r"[^a-z0-9]", "", n))
 
 
 def decide(entity_id: str, action: str, table: dict[str, str] | None = None) -> str:
