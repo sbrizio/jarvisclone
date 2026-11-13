@@ -5,7 +5,12 @@ function JarvisVoice({key, log, state, controls}) {
   }
   registerProcessor('mic', Mic);`;
   const wsBase = () => (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
-  let audio = null;
+  let audio = null, wantWake = false, lock = null;
+  // schermo acceso mentre la sessione è attiva (dove il browser lo consente: HTTPS)
+  async function keepAwake() {
+    try { if (audio && navigator.wakeLock && document.visibilityState === 'visible') lock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', keepAwake);
 
   function send(type) { if (audio && audio.ws.readyState === 1) audio.ws.send(JSON.stringify({type})); }
   function beep(ctx) {
@@ -35,7 +40,9 @@ function JarvisVoice({key, log, state, controls}) {
     await inCtx.resume(); await outCtx.resume();
     const ws = new WebSocket(wsBase() + '/audio?key=' + encodeURIComponent(key));
     ws.binaryType = 'arraybuffer';
+    ws.onopen = () => { if (wantWake) send('wake'); wantWake = false; };
     audio = {ws, stream, inCtx, outCtx, micLevel, out};
+    keepAwake();
     controls(true);
     state('Collegamento...');
 
@@ -74,6 +81,7 @@ function JarvisVoice({key, log, state, controls}) {
   function stop() {
     if (!audio) return;
     const a = audio; audio = null;
+    if (lock) { lock.release().catch(() => {}); lock = null; }
     a.ws.onclose = null;
     try { a.ws.close(); } catch (e) {}
     a.stream.getTracks().forEach(t => t.stop());
@@ -85,6 +93,9 @@ function JarvisVoice({key, log, state, controls}) {
   return {
     send, stop, start: begin,
     toggle: () => audio ? stop() : begin(),
+    // un tocco solo (iPhone): apre microfono e audio se servono, poi sveglia Jarvis senza la parola
+    talk: () => { if (audio) send('wake'); else { wantWake = true; begin(); } },
+    active: () => !!audio,
     level: () => audio ? Math.max(rms(audio.micLevel), rms(audio.out)) : 0,
   };
 }

@@ -29,6 +29,26 @@ async def voice_js():
     return FileResponse(STATIC / "voice.js", headers={"Cache-Control": "no-store"})
 
 
+# File pubblici senza dati: app web installabile (manifest, icone) e guida al certificato (anche in http da Caddy).
+PUBLIC = {"manifest.webmanifest": "application/manifest+json", "icon-180.png": "image/png",
+          "icon-192.png": "image/png", "icon-512.png": "image/png"}
+
+
+@router.get("/ca")
+async def ca_page():
+    return FileResponse(STATIC / "ca.html", headers={"Cache-Control": "no-store"})
+
+
+def _public(name: str):
+    async def serve():
+        return FileResponse(STATIC / name, media_type=PUBLIC[name], headers={"Cache-Control": "no-cache"})
+    return serve
+
+
+for _name in PUBLIC:
+    router.add_api_route(f"/{_name}", _public(_name), methods=["GET"])
+
+
 @router.get("/api/hud")
 async def api_hud(x_jarvis_key: str | None = Header(None), jarvis_device: str | None = Cookie(None)):
     auth.require_dashboard(x_jarvis_key, jarvis_device)

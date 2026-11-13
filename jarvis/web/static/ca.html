@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Certificato di Jarvis</title>
+<style>
+:root { color-scheme: dark; --bg: #03080e; --cyan: #4fd8ff; --gold: #f2b84b; --text: #d4eefa; --dim: #6f9db3; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 20px 16px 60px; }
+h1 { color: var(--cyan); font-size: 22px; letter-spacing: .08em; }
+h2 { color: var(--gold); font-size: 17px; margin-top: 28px; }
+a.btn { display: inline-block; padding: 12px 18px; border: 1px solid var(--cyan); color: var(--cyan); text-decoration: none; border-radius: 4px; font-weight: 600; }
+code, pre { font: 13px ui-monospace, Menlo, Consolas, monospace; background: #0b2736; padding: 1px 4px; border-radius: 3px; }
+pre { padding: 10px; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+li { margin: 6px 0; } .dim { color: var(--dim); }
+</style>
+</head>
+<body>
+<main>
+<h1>Certificato di Jarvis</h1>
+<p>Jarvis usa HTTPS con un certificato firmato da una piccola autorità di certificazione che vive solo sulla VM
+(Caddy, rete di casa). Ogni dispositivo deve fidarsi di questa autorità una volta sola: dopo, il microfono e
+l'app funzionano su <code>https://192.168.1.230</code> senza avvisi né flag.</p>
+<p><a class="btn" href="/ca.crt">Scarica il certificato (jarvis-ca.crt)</a></p>
+<p class="dim">Prima di fidarti, controlla che la pagina l'hai aperta tu dalla rete di casa. Il certificato vale fino
+al 2036; quello del server si rinnova da solo.</p>
+
+<h2>iPhone e iPad</h2>
+<ol>
+<li>Apri questa pagina in <b>Safari</b> (non in Chrome) e tocca “Scarica il certificato”, poi “Consenti”.</li>
+<li>Impostazioni → <b>Profilo scaricato</b> (in alto) → Installa → codice del telefono → Installa.</li>
+<li>Impostazioni → Generali → Info → <b>Impostazioni attendibilità certificati</b> → attiva “Caddy Local Authority”.</li>
+<li>Apri <code>https://192.168.1.230</code> in Safari → Condividi → <b>Aggiungi alla schermata Home</b>.</li>
+</ol>
+<p class="dim">iOS vuole un tocco per sbloccare audio e microfono e non ascolta a schermo spento: per l'ascolto
+sempre attivo c'è l'Orange Pi.</p>
+
+<h2>Mac</h2>
+<ol>
+<li>Scarica il certificato e aprilo: si apre Accesso Portachiavi. Scegli il portachiavi <b>Sistema</b>.</li>
+<li>Doppio clic su “Caddy Local Authority” → Fiducia → “Quando si utilizza questo certificato”: <b>Fidati sempre</b>.</li>
+</ol>
+<p>Oppure dal Terminale:</p>
+<pre>curl -o ~/Downloads/jarvis-ca.crt http://192.168.1.230/ca.crt
+sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain ~/Downloads/jarvis-ca.crt</pre>
+
+<h2>Windows</h2>
+<ol>
+<li>Scarica il certificato e fai doppio clic → <b>Installa certificato</b> → Computer locale.</li>
+<li>“Colloca tutti i certificati nel seguente archivio” → <b>Autorità di certificazione radice attendibili</b> → Fine.</li>
+<li>Chiudi e riapri il browser.</li>
+</ol>
+<p>Oppure da PowerShell come amministratore:</p>
+<pre>Invoke-WebRequest http://192.168.1.230/ca.crt -OutFile $env:TEMP\jarvis-ca.crt
+Import-Certificate -FilePath $env:TEMP\jarvis-ca.crt -CertStoreLocation Cert:\LocalMachine\Root</pre>
+
+<h2>Orange Pi (kiosk)</h2>
+<p>Chromium su Linux usa l'archivio NSS dell'utente:</p>
+<pre>sudo apt install -y libnss3-tools
+curl -o /tmp/jarvis-ca.crt http://192.168.1.230/ca.crt
+mkdir -p ~/.pki/nssdb
+certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "Jarvis CA" -i /tmp/jarvis-ca.crt</pre>
+<p>Poi il kiosk si apre su HTTPS, senza più il flag per l'origine insicura:</p>
+<pre>chromium --kiosk --noerrdialogs --user-data-dir="$HOME/.jarvis-kiosk" \
+  --use-fake-ui-for-media-stream --autoplay-policy=no-user-gesture-required \
+  "https://192.168.1.230/?display=1"</pre>
+<p class="dim">La prima volta apri <code>https://192.168.1.230/pair</code> e inserisci il codice che mostra la
+dashboard (Dispositivi → Codice per il kiosk).</p>
+</main>
+</body>
+</html>

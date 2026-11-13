@@ -1,0 +1,36 @@
+# /etc/caddy/Caddyfile: HTTPS per Jarvis con la CA interna di Caddy.
+# 443: certificato per l'IP della VM, inoltra al servizio (anche i WebSocket) su 127.0.0.1:8000.
+# 80: solo la guida /ca e il certificato /ca.crt (un dispositivo nuovo non si fida ancora della CA); il resto va in HTTPS.
+{
+	default_sni 192.168.1.230
+	skip_install_trust
+}
+
+https://192.168.1.230 {
+	tls internal
+	header Strict-Transport-Security "max-age=31536000"
+	handle /ca.crt {
+		root * /var/lib/caddy/.local/share/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		header Content-Disposition "attachment; filename=jarvis-ca.crt"
+		file_server
+	}
+	reverse_proxy 127.0.0.1:8000
+}
+
+http://192.168.1.230, http://jarvis, http://jarvis.local {
+	handle /ca.crt {
+		root * /var/lib/caddy/.local/share/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		header Content-Disposition "attachment; filename=jarvis-ca.crt"
+		file_server
+	}
+	handle /ca {
+		reverse_proxy 127.0.0.1:8000
+	}
+	handle {
+		redir https://192.168.1.230{uri} 308
+	}
+}

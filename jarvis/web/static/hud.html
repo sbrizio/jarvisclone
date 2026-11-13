@@ -2,10 +2,17 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#03080e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
 <meta name="referrer" content="no-referrer">
 <title>J.A.R.V.I.S.</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="/icon-192.png">
 <style>
 :root { color-scheme: dark; --bg: #03080e; --panel: #071420cc; --line: #12506a; --cyan: #4fd8ff; --dim: #6f9db3; --text: #d4eefa; --gold: #f2b84b; --red: #ff4d4d; --ok: #4be3a4; --lv: 0; }
 * { box-sizing: border-box; }
@@ -63,20 +70,40 @@ body.rooted #app { padding-top: 50px; }
 #camban { display: none; position: fixed; inset: auto 0 0 0; z-index: 9; background: var(--red); color: #fff; text-align: center; font-weight: 700; padding: 4px; }
 #camimg { width: 100%; display: none; margin-top: 4px; }
 .display .btns, .display .pend button, .display #rootban button { display: none; }
+#talk { display: none; }
+/* Orange Pi 1024x600 e schermi bassi: tutto dentro lo schermo, senza scorrere */
+@media (min-width: 1001px) and (max-height: 700px) {
+  body { font-size: 12.5px; }
+  #app { gap: 8px; padding: 8px; } .col { gap: 8px; }
+  .panel { padding: 6px 8px; } h2 { font-size: 11px; margin-bottom: 4px; }
+  .row { padding: 3px 0; } #title { font-size: 15px; margin-top: 4px; }
+  button { padding: 4px 9px; font-size: 12px; }
+  body.rooted #app { padding-top: 40px; }
+}
 @media (max-width: 1000px) {
   html, body { height: auto; }
   #app { display: flex; flex-direction: column; height: auto; padding: 16px; }
   .col { display: contents; }
   .grow { flex: none; max-height: 340px; }
   #mid-reactor { order: -1; flex: none !important; max-height: none; }
-  #ring { flex: none; width: min(62vw, 240px); }
+  #reactor, #ring { flex: none; } #ring { width: min(62vw, 240px); }
   .meter { grid-template-columns: 5ch 1fr 14ch; }
+}
+/* telefono: pulsante Parla grande in basso (iOS vuole un tocco per audio e microfono) */
+@media (max-width: 700px) {
+  #app { padding: max(16px, env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom)); }
+  #talk { display: block; position: fixed; z-index: 8; left: 16px; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom));
+          height: 76px; font-size: 22px; font-weight: 700; letter-spacing: .2em; color: var(--bg); background: var(--cyan);
+          border: 0; border-radius: 38px; box-shadow: 0 0 calc(10px + var(--lv) * 50px) var(--cyan); }
+  body.awake #talk { background: var(--gold); box-shadow: 0 0 calc(10px + var(--lv) * 50px) var(--gold); }
+  .display #talk { display: none; }
 }
 </style>
 </head>
 <body>
 <div id="rootban" role="alert"><span id="roottext"></span></div>
 <div id="camban">● TELECAMERA ATTIVA</div>
+<button id="talk" aria-label="Parla con Jarvis">PARLA</button>
 <div id="app">
   <div class="col">
     <section class="panel"><h2>Nodi Proxmox</h2><div id="nodes"></div></section>
@@ -294,6 +321,7 @@ const voice = JarvisVoice({key: KEY, log: addLog, state: t => { $('stato').textC
   $('mic').textContent = on ? 'Spegni microfono' : 'Attiva microfono';
 }});
 $('mic').onclick = () => voice.toggle();
+$('talk').onclick = () => voice.talk();
 $('parla').onclick = () => voice.send('wake');
 $('zitto').onclick = () => voice.send('interrupt');
 $('dormi').onclick = () => voice.send('sleep');

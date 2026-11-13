@@ -1,5 +1,6 @@
 # /etc/systemd/system/jarvis-v2.service
-# Copia blindata di jarvis.service (v1): stesse protezioni, percorsi del v2, porta 8000.
+# Copia blindata di jarvis.service (v1): stesse protezioni, percorsi del v2, porta 8000 solo in locale: dalla rete si
+# arriva da Caddy (HTTPS, deploy/Caddyfile).
 [Unit]
 Description=Jarvis v2 backend
 After=network-online.target
@@ -13,7 +14,7 @@ EnvironmentFile=/opt/jarvis-v2/.env
 # chiavi rigenerate (tools/rigenera-chiavi.sh): il file viene dopo .env e ne sostituisce DASHBOARD_KEY e CLIENT_KEY
 EnvironmentFile=-/opt/jarvis-v2/.env.keys
 Environment=JARVIS_ROOT=/opt/jarvis-v2
-ExecStart=/opt/jarvis-v2/venv/bin/uvicorn jarvis.web.app:app --app-dir /opt/jarvis-v2 --host 0.0.0.0 --port 8000
+ExecStart=/opt/jarvis-v2/venv/bin/uvicorn jarvis.web.app:app --app-dir /opt/jarvis-v2 --host 127.0.0.1 --port 8000
 Restart=on-failure
 NoNewPrivileges=true
 ProtectSystem=strict
