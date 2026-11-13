@@ -6,7 +6,7 @@ Assistant, Proxmox, NAS o server.
 
 | # | Prova | Esito | Dettagli |
 |---|-------|-------|----------|
-| 1 | pytest | PASS | 878 test, nessuna rete reale |
+| 1 | pytest | PASS | 860 test, nessuna rete reale |
 | 2 | Mutazione sui moduli di sicurezza (16 moduli) | PASS | 419 su 458 (91%): prima tornata 88%, poi test per i sopravvissuti di shell, pcs, calls, routes_pc (seconda tornata su quei 4: 226 su 241, 93%); `collaudo/mutazione*.txt`. Restano soprattutto testi dei messaggi e i valori di confirm.py già noti nel v2; da coprire: `shell.py:152` (uscita non JSON dell'agente QEMU) |
 | 3 | Browser headless a 6 misure (1920×1080, 1280×720, Orange Pi 1024×600, tablet nei due versi, telefono) | PASS | console pulita, pannelli pieni, nessuno scorrimento orizzontale, niente scorrimento su schermi larghi; `collaudo/hud-*.png` |
 | 3 | Schede Chat, Casa, Macchine, Memoria su iPhone, tablet, Orange Pi | PASS | nessun errore; `collaudo/v3-*.png` |

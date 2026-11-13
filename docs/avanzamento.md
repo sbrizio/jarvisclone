@@ -86,5 +86,28 @@ Comandi bloccati dai permessi: `docs/da-eseguire-come-root.md`.
 - Test: `tests/test_chiamate.py` (14). Da provare sull'iPhone vero.
 
 ## Blocco 7 · Collaudo: fatto (verde)
-Report in `docs/collaudo.md`: 878 test, mutazione 91%, 6 misure headless, voce vera (primo audio 1,19 s), chat vera,
+Report in `docs/collaudo.md`: 860 test, mutazione 91%, 6 misure headless, voce vera (primo audio 1,19 s), chat vera,
 letture reali (6 server, HA), agent vero in HTTPS, durata 30 minuti (+10 MB). Trovato: il pulsante WoL era del NAS.
+
+## Blocco 8 · Consegna: fatta
+- Backup prima del passaggio: `/opt/backup/jarvis-v3-20261113-201041/` (config, state, deploy, unit installata,
+  Caddyfile; senza `.env` e `.ssh/`).
+- Passaggio a collaudo verde: unit v3 installata, servizio su 127.0.0.1:8000, dalla rete solo `https://192.168.1.230`
+  (Caddy). Verificato: health v3 via HTTPS con la CA, 8000 chiusa dalla rete, `/ca` in http, agent senza token 401.
+- Rollback provato davvero: `tools/rollback-v2.sh` → v2 in 2,6 s (worktree `/opt/jarvis-v2-rollback` sul tag
+  `v3-partenza`), `tools/rollback-v2.sh --v3` → v3 in 2,5 s. Tag `v3` sulla consegna.
+
+## Da fare a mano (Stefano), in ordine
+1. **Kiosk e Mark LV ora vanno in HTTPS**: `http://…:8000` non risponde più dalla rete. Orange Pi: certificato con
+   certutil e nuovo comando di avvio (guida su `http://192.168.1.230/ca`); Mark LV: `https://192.168.1.230` con la CA.
+   Se serve tornare subito com'era: `sudo /opt/jarvis-v2/tools/rollback-v2.sh`.
+2. `sudo /opt/jarvis-v2/tools/rigenera-chiavi.sh` (chiavi condivise in chat), poi nuova chiave in Mark LV e nei browser.
+3. Certificato su iPhone, iPad, Mac, Windows (`/ca`); "Aggiungi alla schermata Home" sull'iPhone.
+4. Rivedere `config/profilo.md` e `config/casa.yaml` (bozze; nomi scambiati in HA tra comodino e ingresso).
+5. MAC del PC per iscritto e pulsante Wake on LAN del PC in HA (quello attuale è del NAS), poi in entities.yaml e casa.yaml.
+6. Token Proxmox in sola lettura: `pveum user add jarvis@pve`, `pveum aclmod / -user jarvis@pve -role PVEAuditor`,
+   `pveum user token add jarvis@pve hud --privsep 0`; in `.env`: `PROXMOX_TOKEN=jarvis@pve!hud=<segreto>`; riavvio.
+7. Chiave root: `tools/prepara-chiave-root.sh`, riga in authorized_keys di pve, pve2 e linuxserver (ai container basta il nodo).
+8. Agent su PC Windows e Mac (`docs/agent-pc.md`).
+9. iPhone: `chiamate.notify` in config.yaml, contatti in `rubrica.yaml`, tre Comandi rapidi (`docs/comandi-rapidi.md`).
+10. Prove con la voce vera: wake word, conferme, eco, chat che continua la voce, "mi metto al computer".
