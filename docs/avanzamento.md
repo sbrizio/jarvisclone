@@ -104,7 +104,7 @@ letture reali (6 server, HA), agent vero in HTTPS, durata 30 minuti (+10 MB). Tr
 2. `sudo /opt/jarvis-v2/tools/rigenera-chiavi.sh` (chiavi condivise in chat), poi nuova chiave in Mark LV e nei browser.
 3. Certificato su iPhone, iPad, Mac, Windows (`/ca`); "Aggiungi alla schermata Home" sull'iPhone.
 4. Rivedere `config/profilo.md` e `config/casa.yaml` (bozze; nomi scambiati in HA tra comodino e ingresso).
-5. ~~MAC del PC~~ fatto il 13/11: `wol.pc_windows` → 10:7C:61:74:28:07 via HA. Resta: WoL attivo nel BIOS e nella scheda di rete.
+5. ~~MAC del PC~~ fatto il 13/11: `wol.pc_windows` → 10:7C:61:74:28:07 via HA. Prova del 13/11: pacchetto mandato e accettato da HA (`EXECUTED wol.pc_windows press`), ma il PC era già acceso, quindi l'accensione vera è ancora da provare: PC spento, cavo di rete, "Jarvis, accendi il PC" (o chiedilo a Claude), poi ping 192.168.1.4. Se non parte: WoL nel BIOS e nella scheda di rete, avvio rapido di Windows spento.
    Chiavi rigenerate da Stefano il 13/11.
 6. Token Proxmox in sola lettura: `pveum user add jarvis@pve`, `pveum aclmod / -user jarvis@pve -role PVEAuditor`,
    `pveum user token add jarvis@pve hud --privsep 0`; in `.env`: `PROXMOX_TOKEN=jarvis@pve!hud=<segreto>`; riavvio.
