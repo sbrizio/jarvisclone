@@ -21,10 +21,11 @@ def write_profile(jroot, text):
 
 # ---------------- profilo ----------------
 
-def test_profilo_vero_e_un_modello_vuoto(monkeypatch, jroot):
+def test_profilo_vero_compilato_senza_esempi(monkeypatch, jroot):
     write_profile(jroot, (ROOT / "config" / "profilo.md").read_text())
-    assert prompt.profile() == "Nessun profilo."           # solo titoli ed esempi commentati
-    assert "Nessun profilo." in prompt.build()
+    text = prompt.profile()
+    assert "del tu" in text and "Esempio" not in text and "Bozza" not in text   # i commenti non arrivano
+    assert text in prompt.build()
 
 
 def test_profilo_mancante(jroot):
@@ -53,9 +54,10 @@ def test_profilo_al_massimo_1500_caratteri(jroot):
     assert len(prompt.profile()) == prompt.PROFILE_CHARS
 
 
-def test_modello_del_profilo_sotto_1500_e_con_le_sezioni():
+def test_profilo_vero_sotto_1500_e_con_le_sezioni(jroot):
     text = (ROOT / "config" / "profilo.md").read_text()
-    assert len(text) < 1500
+    write_profile(jroot, text)
+    assert len(prompt.profile()) < 1500                   # quello che arriva al modello, senza commenti
     for section in ("Chi è", "Casa e homelab", "Interessi", "Come vuole essere trattato", "Cose da non dire mai"):
         assert f"## {section}" in text
 

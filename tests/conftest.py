@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from jarvis import camera, events, llm, memory, ops, settings  # noqa: E402
+from jarvis import camera, events, house, llm, memory, ops, settings  # noqa: E402
+from jarvis.brain import conversation  # noqa: E402
 from jarvis.policy import confirmations  # noqa: E402
 from jarvis.web import devices, hub  # noqa: E402
 
@@ -111,6 +112,8 @@ def jroot(tmp_path, monkeypatch):
     events.clear()
     camera.reset()
     memory.RECENT.clear()
+    conversation.clear()
+    house.ACTIVE["postazione"] = None
     hub.clients.clear()
     yield root
     settings.reset()

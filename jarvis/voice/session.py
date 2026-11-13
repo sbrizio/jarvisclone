@@ -12,7 +12,7 @@ import time
 import numpy as np
 
 from jarvis import audit, events, settings
-from jarvis.brain import recap
+from jarvis.brain import conversation, recap
 from jarvis.policy import confirmations
 from jarvis.policy.redact import redact
 from jarvis.policy.untrusted import untrusted
@@ -220,6 +220,7 @@ class VoiceSession:
     def _note(self, who: str, text) -> None:
         if not isinstance(text, str) or not text.strip():
             return
+        conversation.add(who, "voce", text)
         if self._said and self._said[-1][0] == who:
             self._said[-1] = (who, f"{self._said[-1][1]} {text.strip()}")
         else:

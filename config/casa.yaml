@@ -1,0 +1,56 @@
+# Mappa della casa: Jarvis la legge a ogni connessione (voce e chat). La modifica Stefano.
+# BOZZA del 13/11/2026 ricavata dai nomi delle entità: stanze e luci dello studio sono da controllare.
+#
+# Ogni id deve stare anche in entities.yaml: lì si decide il rischio. Una scena NON salta le regole: le azioni low
+# partono subito, medium e high restano in attesa della conferma a voce, quelle non consentite vengono negate.
+# Azioni: light/switch turn_on, turn_off (light anche luminosita 1-100); media_player turn_on, turn_off, media_play,
+# media_pause, ...; button press; script turn_on; vacuum start, stop, return_to_base.
+
+stanze:
+  soggiorno:
+    luci: [light.luci_soggiorno, light.luce_lampada]
+    media: [media_player.salotto, media_player.sonos]
+  camera:
+    luci: [light.luci_camera, light.luce_camera, light.luce_comodino]
+    media: [media_player.camera]
+  studio:
+    luci: [light.scrivania, light.lampada_scrivania_switch_1, light.led, light.led_mobile]
+    media: [media_player.smart_monitor_m5, media_player.smart_monitor_m5_2]
+    prese: [switch.presa_scrivania_switch_1, switch.pc_socket_1, switch.lampada_scrivania_switch_1]
+  ingresso:
+    luci: [light.luce_ingresso]
+
+# Postazioni: dove lavora Stefano. "Mi metto al computer" esegue "attiva"; il computer è quello su cui Jarvis apre
+# programmi e terminali (agent, blocco 5) quando la postazione è attiva.
+postazioni:
+  scrivania:
+    stanza: studio
+    frasi: ["mi metto al computer", "vado alla scrivania"]
+    computer: {nome: pc-windows, sistema: windows, indirizzo: 192.168.1.4}
+    attiva:
+      - {entity: media_player.smart_monitor_m5, azione: turn_on}
+      # Wake on LAN da HA. Da verificare: il pulsante è per il MAC 2C:56:DC:4B:1B:2F, a voce Stefano ha detto
+      # 10:7C:61:74:28:07 per il PC Windows. WoL di solito funziona solo via cavo.
+      - {entity: button.wake_on_lan_2c_56_dc_4b_1b_2f, azione: press}
+      - {entity: light.scrivania, azione: turn_on}
+      - {entity: light.lampada_scrivania_switch_1, azione: turn_on}
+
+# Scene: un nome, le frasi con cui Stefano la chiede, le azioni. Le scene chieste a voce dopo si salvano in
+# state/scenes.json (strumento salva_scena) e si possono copiare qui.
+scene:
+  salotto:
+    frasi: ["accendi il salotto"]
+    azioni:
+      - {entity: light.luci_soggiorno, azione: turn_on}
+      - {entity: light.luce_lampada, azione: turn_on, luminosita: 60}
+  buonanotte:
+    frasi: ["buonanotte", "spegni tutto"]
+    azioni:
+      - {entity: light.luci_soggiorno, azione: turn_off}
+      - {entity: light.luce_lampada, azione: turn_off}
+      - {entity: light.scrivania, azione: turn_off}
+      - {entity: light.lampada_scrivania_switch_1, azione: turn_off}
+      - {entity: light.led, azione: turn_off}
+      - {entity: light.led_mobile, azione: turn_off}
+      - {entity: light.luce_ingresso, azione: turn_off}
+      - {entity: light.luci_camera, azione: turn_off}

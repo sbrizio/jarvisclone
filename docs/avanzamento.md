@@ -24,3 +24,22 @@ Comandi bloccati dai permessi: `docs/da-eseguire-come-root.md`.
   (`voice.talk()`: un tocco apre audio e microfono e sveglia Jarvis), layout per 1024×600 senza scorrere.
 - `tools/collaudo_hud.py` ora prova 6 misure (anche Orange Pi e tablet nei due versi); tutte OK.
 - Test: `tests/test_https.py`. Istanza di prova: chiavi di prova, `JARVIS_ROOT` temporaneo, porta 8001.
+
+## Blocco 3 · Cervello: fatto
+- Carattere: `persona` in config.yaml (amico competente, del tu, caldo e diretto, un po' d'ironia, risposta alla misura
+  della domanda); nel prompt intento ed esempi, "mai la stessa formula due volte di fila", una sola domanda breve se
+  la richiesta è ambigua. Stile per canale (`prompt.build("voce"|"chat")`).
+- `config/casa.yaml` (BOZZA da controllare: stanze ricavate dai nomi delle entità) + `jarvis/house.py`: stanze,
+  postazione scrivania (PC Windows 192.168.1.4, monitor, WoL, luci studio), scene salotto e buonanotte. Ogni passo di
+  una scena è una richiesta normale (`hub.run_scene` → rules → conferme): una scena non salta mai le regole.
+  Strumenti `attiva_scena`, `salva_scena` (state/scenes.json, salva e basta). Postazione attiva in `house.ACTIVE`.
+  Da verificare: il pulsante WoL di HA è per il MAC 2C:56:DC:4B:1B:2F, non 10:7C:61:74:28:07.
+- `config/profilo.md`: bozza compilata dal documento (710 caratteri al modello), da rivedere da Stefano.
+- Memoria: strumento `dimentica`, `GET /api/memory` (profilo + tutte le note), `POST /api/memory/forget`.
+- Conversazione condivisa (`brain/conversation.py`, in RAM): voce e chat scrivono lì; il prompt la mostra come dato
+  (untrusted, senza la parola di conferma), la chat la usa come storia. Voce → chat → voce continua.
+- Chat (`brain/chat.py`, `POST /api/chat`): router gratuito, stessi strumenti in formato OpenAI tranne
+  `conferma_vocale`, `dormi`, `telecamera` (e comunque negati se chiamati); annullare sì. Eventi in tempo reale su /ws.
+- Interfaccia: schede HUD / Chat / Casa / Macchine / Memoria (`static/app.js`, solo textContent), attese con Annulla
+  in ogni scheda. Provata headless a 1280×720, 1024×600 e iPhone: nessun errore, niente scorrimento orizzontale.
+- Test: `tests/test_cervello.py` (20). Non provato con un LLM vero: va nel collaudo (blocco 7).

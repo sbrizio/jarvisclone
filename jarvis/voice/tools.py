@@ -8,7 +8,7 @@ import re
 import time
 from typing import Callable
 
-from jarvis import audit, camera, events, ops, shell
+from jarvis import audit, camera, events, house, ops, shell
 from jarvis.brain import deep, memory, web_search
 from jarvis.policy.redact import redact
 from jarvis.policy.untrusted import untrusted
@@ -54,6 +54,13 @@ DECLARATIONS = [
           "né comandi.",
           ["categoria", "titolo", "testo"], categoria=_S, titolo=_S, testo=_S),
     _decl("cerca_memoria", "Cerca nelle note. Vuoto: le più recenti.", [], query=_S),
+    _decl("dimentica", "Cancella una nota, solo se Stefano lo chiede. categoria facoltativa.", ["titolo"],
+          titolo=_S, categoria=_S),
+    _decl("attiva_scena", "Esegue una scena o una postazione della mappa della casa (es. salotto, scrivania). Ogni "
+          "azione passa dalle regole: quelle medium e high restano in attesa di conferma.", ["nome"], nome=_S),
+    _decl("salva_scena", "Salva una scena nuova chiesta da Stefano, senza eseguirla. azioni: passi separati da ';', "
+          "ognuno 'entity_id azione [luminosita]', es. 'light.luci_soggiorno turn_on 60; media_player.salotto "
+          "media_play'. frasi: modi di chiederla, separati da ';'.", ["nome", "azioni"], nome=_S, azioni=_S, frasi=_S),
     _decl("cerca_web", "Cerca sul web notizie o informazioni aggiornate.", ["query"], query=_S),
     _decl("approfondisci", "Parere di un modello più capace, solo per problemi tecnici difficili o ricerche "
           "complesse; mai per comandi o azioni. contesto: dati già raccolti (diagnosi, errori), senza segreti.",
@@ -104,6 +111,7 @@ def safe_result(name: str, res: dict) -> dict:
 
 class ToolBox:
     declarations = DECLARATIONS
+    by = "voce"                 # chi chiede: "voce" o "chat" (la chat non conferma mai)
 
     def __init__(self, confirmer: VoiceConfirmer, on_sleep: Callable[[], None]) -> None:
         self.confirmer = confirmer
@@ -111,8 +119,8 @@ class ToolBox:
         self.image: tuple[bytes, str] | None = None     # foto da mandare al modello dopo il risultato
 
     async def _ops(self, fn, *args) -> dict:
-        await events.publish(events.ev("tool", redact(f"{fn.__name__}: {' '.join(str(a) for a in args[:3] if a)}"), by="voce"))
-        res = await asyncio.to_thread(fn, *args, by="voce")
+        await events.publish(events.ev("tool", redact(f"{fn.__name__}: {' '.join(str(a) for a in args[:3] if a)}"), by=self.by))
+        res = await asyncio.to_thread(fn, *args, by=self.by)
         await hub.report(res)
         return res
 
@@ -131,10 +139,10 @@ class ToolBox:
 
     async def _dispatch(self, name: str, a: dict) -> dict:
         if name == "leggi_stato":
-            return await hub.handle_request(a.get("entity_id", ""), "read", "voce")
+            return await hub.handle_request(a.get("entity_id", ""), "read", self.by)
         if name == "esegui_azione":
             extra = (a["luminosita"],) if a.get("luminosita") not in (None, "") else ()
-            return await hub.handle_request(a.get("entity_id", ""), a.get("azione", ""), "voce", *extra)
+            return await hub.handle_request(a.get("entity_id", ""), a.get("azione", ""), self.by, *extra)
         if name == "server_operazione":
             return await self._ops(ops.server_op, a.get("host", ""), a.get("operazione", ""),
                                    a.get("argomento", ""), a.get("dettaglio", ""))
@@ -164,6 +172,16 @@ class ToolBox:
             return await asyncio.to_thread(memory.remember, a.get("categoria", ""), a.get("titolo", ""), a.get("testo", ""))
         if name == "cerca_memoria":
             return await asyncio.to_thread(memory.search, a.get("query", ""))
+        if name == "dimentica":
+            res = await asyncio.to_thread(memory.forget, a.get("categoria", ""), a.get("titolo", ""), self.by)
+            await hub.report(res)
+            return res
+        if name == "attiva_scena":
+            return await hub.run_scene(str(a.get("nome", "")), self.by)
+        if name == "salva_scena":
+            res = await asyncio.to_thread(house.save_scene, a.get("nome", ""), a.get("frasi", ""), a.get("azioni", ""), self.by)
+            await hub.report(res)
+            return res
         if name == "cerca_web":
             return await asyncio.to_thread(web_search.search, redact(str(a.get("query", "")))[:200])
         if name == "approfondisci":

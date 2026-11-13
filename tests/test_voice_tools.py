@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis import actions, camera, ops, settings, shell
+from jarvis import actions, camera, house, ops, settings, shell
 from jarvis.brain import deep, memory, web_search
 from jarvis.policy import confirmations
 from jarvis.voice import prompt, tools
@@ -65,6 +65,11 @@ BACKENDS = {
     "cerca_web": ({"query": "meteo"}, web_search, "search", {"status": "ok", "state": SECRET}, (("meteo",), {})),
     "approfondisci": ({"domanda": "perché", "contesto": "log"}, deep, "ask", {"status": "ok", "state": SECRET},
                       (("perché", "log"), {})),
+    "dimentica": ({"categoria": "lab", "titolo": "t"}, memory, "forget", {"status": "error", "detail": SECRET},
+                  (("lab", "t", "voce"), {})),
+    "salva_scena": ({"nome": "cinema", "azioni": "light.prova turn_off", "frasi": "film"}, house, "save_scene",
+                    {"status": "error", "detail": SECRET}, (("cinema", "film", "light.prova turn_off", "voce"), {})),
+    "attiva_scena": ({"nome": "cinema"}, house, "steps_of", None, (("cinema",), {})),
 }
 
 
@@ -138,7 +143,8 @@ def test_strumento_sconosciuto_negato():
 
 # ---------------- regola 2: redact e untrusted ----------------
 
-@pytest.mark.parametrize("name", [n for n, v in BACKENDS.items() if v[1] is not None])
+# attiva_scena: il risultato lo compone hub.run_scene dalle richieste normali, già coperte da leggi_stato/esegui_azione
+@pytest.mark.parametrize("name", [n for n, v in BACKENDS.items() if v[1] is not None and n != "attiva_scena"])
 def test_ogni_risultato_passa_da_redact(name, monkeypatch):
     args, obj, attr, res, _ = BACKENDS[name]
     monkeypatch.setattr(obj, attr, Spy(res))

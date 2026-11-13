@@ -1,7 +1,7 @@
 """Dashboard collegate (WebSocket /ws), resoconto degli esiti e azioni asincrone condivise da API e voce."""
 import asyncio
 
-from jarvis import actions, events, hud, shell
+from jarvis import actions, events, house, hud, shell
 from jarvis.policy import confirmations
 
 clients: set = set()
@@ -56,6 +56,27 @@ async def handle_request(entity: str, action: str, by: str, *extra) -> dict:
     res = await asyncio.to_thread(actions.request_action, entity, action, by, *extra)
     await report(res)
     return res
+
+
+async def run_scene(name: str, by: str) -> dict:
+    """Ogni passo è una richiesta normale: rules e conferme valgono come per le azioni fatte una per una."""
+    steps = house.steps_of(name)
+    if steps is None:
+        res = {"status": "error", "entity": f"scena {name}", "action": "attiva",
+               "detail": f"scena sconosciuta. Scene: {', '.join(house.scenes()) or 'nessuna'}"}
+        await report(res)
+        return res
+    results = []
+    for step in steps:
+        extra = (step["luminosita"],) if step.get("luminosita") else ()
+        r = await handle_request(str(step.get("entity", "")), str(step.get("azione", "")), by, *extra)
+        results.append({k: r.get(k) for k in ("entity", "action", "status", "confirm_id", "risk") if r.get(k)})
+    house.mark_active(name)
+    waiting = sum(r["status"] == "needs_confirmation" for r in results)
+    done = sum(r["status"] == "ok" for r in results)
+    return {"status": "ok" if done == len(results) else "partial", "entity": f"scena {name}", "action": "attiva",
+            "state": f"{done} azioni fatte su {len(results)}" + (f", {waiting} in attesa di conferma" if waiting else ""),
+            "passi": results}
 
 
 async def do_confirm(cid: str, channel: str, by: str) -> dict:

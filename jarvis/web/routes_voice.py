@@ -31,7 +31,7 @@ async def voice_js():
 
 # File pubblici senza dati: app web installabile (manifest, icone) e guida al certificato (anche in http da Caddy).
 PUBLIC = {"manifest.webmanifest": "application/manifest+json", "icon-180.png": "image/png",
-          "icon-192.png": "image/png", "icon-512.png": "image/png"}
+          "icon-192.png": "image/png", "icon-512.png": "image/png", "app.js": "text/javascript"}
 
 
 @router.get("/ca")

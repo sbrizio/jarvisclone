@@ -8,7 +8,7 @@ import re
 import threading
 import time
 
-from jarvis import settings
+from jarvis import audit, settings
 from jarvis.policy import phrases
 from jarvis.policy.redact import redact
 
@@ -95,3 +95,34 @@ def index(skip: set | None = None) -> str:
         names.append(key)
         used += len(key) + 2
     return ", ".join(names)
+
+
+def _write(data: dict) -> None:
+    tmp = _path().with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1))
+    os.replace(tmp, _path())
+
+
+def forget(category: str = "", key: str = "", by: str = "voce") -> dict:
+    """Strumento dimentica e dashboard. Senza categoria cerca il titolo in tutte; due note con lo stesso titolo:
+    va detta la categoria."""
+    category, key = str(category or "").lower().strip(), str(key or "").strip()
+    with _lock:
+        data = _load()
+        hits = [c for c, items in data.items() if key in items and (not category or c == category)]
+        if len(hits) != 1:
+            detail = "nessuna nota con questo titolo" if not hits else f"titolo in più categorie: {', '.join(hits)}"
+            return {"status": "error", "detail": detail}
+        del data[hits[0]][key]
+        if not data[hits[0]]:
+            del data[hits[0]]
+        _write(data)
+    audit.log(f"nota:{hits[0]}", "dimentica", by, "FORGOTTEN")
+    return {"status": "ok", "entity": f"nota {hits[0]}/{key}", "action": "dimentica"}
+
+
+def all_notes() -> list[dict]:
+    """Per la dashboard: tutto quello che Jarvis sa, dal più recente."""
+    rows = [{"categoria": c, "titolo": k, "testo": e["value"], "aggiornata": e.get("updated", "")}
+            for c, items in _load().items() for k, e in items.items()]
+    return sorted(rows, key=lambda r: r["aggiornata"], reverse=True)

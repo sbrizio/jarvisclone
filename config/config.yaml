@@ -34,8 +34,8 @@ voice:
 
 persona:
   nome: Stefano                  # come Jarvis ti chiama
-  tono: calmo e sicuro, cortese, con un filo di ironia britannica
-  lunghezza: frasi brevi, una o due per risposta; di più solo se te lo chiede
+  tono: caldo e diretto, da amico competente, con un po' di ironia; mai servile, mai "signore"
+  lunghezza: alla misura della domanda; una parola dopo un'azione riuscita, qualche frase quando si ragiona
 
 llm:
   max_history: 8

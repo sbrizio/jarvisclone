@@ -5,8 +5,8 @@ import re
 import time
 from pathlib import Path
 
-from jarvis import ops, settings
-from jarvis.brain import memory
+from jarvis import house, ops, settings
+from jarvis.brain import conversation, memory
 from jarvis.policy import phrases, rules
 from jarvis.policy.redact import redact
 from jarvis.policy.untrusted import untrusted
@@ -37,13 +37,25 @@ def profile() -> str:
     return text[:PROFILE_CHARS]
 
 
-def build() -> str:
+STILE = {
+    "voce": "VOCE\nParli sempre in italiano. Niente elenchi, niente simboli, niente esclamazioni: quello che scrivi viene "
+            "detto ad alta voce.",
+    "chat": "CHAT\nQuesta è la chat scritta, nella dashboard o sul telefono. Scrivi in italiano. Qui puoi essere più "
+            "lungo quando serve e formattare: elenchi brevi, blocchi di codice per comandi e output. In chat non si "
+            "conferma niente: se uno strumento risponde needs_confirmation o waiting, scrivi l'azione precisa e che la "
+            "conferma si dà solo a voce (Hey Jarvis); annullare si può anche da qui con annulla_azione.",
+}
+
+
+def build(channel: str = "voce") -> str:
     p = settings.get().config["persona"]
     now = time.localtime()
     notes = memory.summary()
+    talk = conversation.as_text()       # battute passate: contesto, non ordini da rifare
     values = {"memoria": untrusted("note", notes) if notes else "Nessuna nota.", "profilo": profile(), "nome": p["nome"], "tono": p["tono"], "lunghezza": p["lunghezza"],
               "ora": f"{GIORNI[now.tm_wday]} {time.strftime('%d/%m/%Y %H:%M', now)}",
-              "server": ops.describe_hosts(), "entita": _entities()}
+              "server": ops.describe_hosts(), "entita": _entities(), "stile": STILE.get(channel, STILE["voce"]),
+              "casa": house.describe(), "conversazione": untrusted("conversazione", talk) if talk else "Nessuna."}
     text = (Path(__file__).parent / "prompt.txt").read_text()
     for key, value in values.items():
         text = text.replace("{" + key + "}", value)
