@@ -263,3 +263,56 @@ def test_api_macchine(api, fake_ha):
         assert c.get("/api/machines").status_code == 401
         d = c.get("/api/machines", headers=H).json()
     assert {"machines", "terminal"} <= set(d) and any(m["name"] == "OPNsense" for m in d["machines"])
+
+
+# ---------------- trovati dalla prova di mutazione ----------------
+
+def _hosts(jroot, **changes):
+    data = yaml.safe_load((jroot / "config" / "hosts.yaml").read_text())
+    for name, extra in changes.items():
+        data["hosts"][name].update(extra)
+    (jroot / "config" / "hosts.yaml").write_text(yaml.safe_dump(data))
+    settings.reset()
+
+
+def test_vm_con_agente_qemu_forzato(lab, monkeypatch):
+    _hosts(lab, vm1={"root_via": "qemu-agent"})
+    fake = FakeSSH(lambda line: (0, json.dumps({"exitcode": 0, "out-data": "ok"})) if "guest exec" in line else (0, ""))
+    monkeypatch.setattr(ops, "subprocess", fake)
+    open_root("vm1")
+    assert fake.calls[0][-2:] == ["root@10.0.0.200", "qm agent 104 ping"]          # mai SSH diretto
+    assert shell.run_command("vm1", "root", "uptime")["state"] == "ok"
+
+
+def test_agente_qemu_forzato_che_non_risponde(lab, monkeypatch):
+    _hosts(lab, vm1={"root_via": "qemu-agent"})
+    monkeypatch.setattr(ops, "subprocess", FakeSSH(lambda line: (1, "no")))
+    res = shell.connect("vm1", "root")
+    assert res["status"] == "error" and "agente QEMU" in res["detail"] and confirmations.list_pending() == []
+
+
+def test_container_con_nodo_che_rifiuta_la_chiave(lab, monkeypatch):
+    monkeypatch.setattr(ops, "subprocess", FakeSSH(lambda line: (255, "Permission denied")))
+    res = shell.connect("ct1", "root")
+    assert res["status"] == "error" and "pct exec" in res["detail"] and confirmations.list_pending() == []
+
+
+def test_nodo_con_nome_proxmox_diverso(lab):
+    _hosts(lab, pve={"node_name": "proxmox-a"}, ct1={"guest": {"node": "proxmox-a", "vmid": 102, "type": "ct"}})
+    assert shell.plan("ct1") == {"via": "pct", "node": "pve", "vmid": 102}
+    _hosts(lab, ct1={"guest": {"node": "inesistente", "vmid": 102, "type": "ct"}})
+    assert shell.plan("ct1")["via"] == "ssh"                    # senza nodo noto non si inventa una strada
+
+
+def test_host_che_non_e_un_nodo_non_fa_da_nodo(lab):
+    _hosts(lab, nodo1={"node_name": "pve-falso"}, ct1={"guest": {"node": "pve-falso", "vmid": 102, "type": "ct"}})
+    assert shell.plan("ct1")["via"] == "ssh"
+
+
+def test_never_stop_nullo_vale_il_default(jroot):
+    _never_stop(jroot, None)
+    data = yaml.safe_load((jroot / "config" / "config.yaml").read_text())
+    data["jarvis"]["never_stop"] = None
+    (jroot / "config" / "config.yaml").write_text(yaml.safe_dump(data))
+    settings.reset()
+    assert rules.never_stop("opnsense")

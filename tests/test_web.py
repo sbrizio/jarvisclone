@@ -21,7 +21,7 @@ def client():
 
 
 def test_health_senza_chiave(client):
-    assert client.get("/api/health").json() == {"status": "ok", "jarvis": "v2"}
+    assert client.get("/api/health").json() == {"status": "ok", "jarvis": "v3"}
 
 
 @pytest.mark.parametrize("path,body", [("/api/request", {"entity": "light.prova", "action": "turn_on"}),

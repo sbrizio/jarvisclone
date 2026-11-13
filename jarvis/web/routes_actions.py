@@ -27,8 +27,8 @@ class HostIn(BaseModel):
 
 @router.get("/api/health")
 async def health():
-    """Senza chiave: dice solo che il v2 è vivo (serve al controllo della fase 0)."""
-    return {"status": "ok", "jarvis": "v2"}
+    """Senza chiave: dice solo che Jarvis è vivo e quale versione (serve al controllo della fase 0)."""
+    return {"status": "ok", "jarvis": "v3"}
 
 
 @router.post("/api/request")

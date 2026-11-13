@@ -1,5 +1,6 @@
 # Mappa della casa: Jarvis la legge a ogni connessione (voce e chat). La modifica Stefano.
 # BOZZA del 13/11/2026 ricavata dai nomi delle entità: stanze e luci dello studio sono da controllare.
+# Nomi in HA da guardare: light.luce_comodino si chiama "Luce Ingresso" e light.luce_ingresso "Luce comodino".
 #
 # Ogni id deve stare anche in entities.yaml: lì si decide il rischio. Una scena NON salta le regole: le azioni low
 # partono subito, medium e high restano in attesa della conferma a voce, quelle non consentite vengono negate.
@@ -28,12 +29,13 @@ postazioni:
     frasi: ["mi metto al computer", "vado alla scrivania"]
     computer: {nome: pc-windows, sistema: windows, indirizzo: 192.168.1.4}
     attiva:
-      - {entity: media_player.smart_monitor_m5, azione: turn_on}
-      # Wake on LAN da HA. Da verificare: il pulsante è per il MAC 2C:56:DC:4B:1B:2F, a voce Stefano ha detto
-      # 10:7C:61:74:28:07 per il PC Windows. WoL di solito funziona solo via cavo.
-      - {entity: button.wake_on_lan_2c_56_dc_4b_1b_2f, azione: press}
-      - {entity: light.scrivania, azione: turn_on}
+      # smart_monitor_m5 risulta "unavailable" in HA: si usa m5_2 (LS32DM500EUXEN), da confermare
+      - {entity: media_player.smart_monitor_m5_2, azione: turn_on}
       - {entity: light.lampada_scrivania_switch_1, azione: turn_on}
+      # Accensione del PC: manca ancora un pulsante Wake on LAN per il PC in HA. button.wake_on_lan_2c_56_dc_4b_1b_2f è
+      # "Wake on LAN NAS" (verificato il 13/11/2026): NON va qui. Quando Stefano conferma il MAC del PC (a voce sembrava
+      # 10:7C:61:74:28:07) e crea il pulsante in HA, si aggiunge qui e in entities.yaml (risk: low).
+      # light.scrivania in HA si chiama "Lampada tavolino": fuori dalla postazione finché Stefano non conferma dov'è.
 
 # Scene: un nome, le frasi con cui Stefano la chiede, le azioni. Le scene chieste a voce dopo si salvano in
 # state/scenes.json (strumento salva_scena) e si possono copiare qui.

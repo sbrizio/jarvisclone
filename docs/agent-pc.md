@@ -31,9 +31,10 @@ L'agent gira con i tuoi permessi, non da amministratore: i comandi che chiedono 
 4. Al primo screenshot macOS chiede **Registrazione schermo** per python3; al primo comando su app, **Automazione**.
 
 ## Accensione del PC
-Non passa dall'agent: Jarvis preme il pulsante Wake on LAN di Home Assistant (postazione "scrivania" in `casa.yaml`).
-Da verificare: il pulsante in HA è per il MAC 2C:56:DC:4B:1B:2F, a voce il PC sembrava 10:7C:61:74:28:07. Scrivi il
-MAC giusto (`ipconfig /all` sul PC, scheda di rete via cavo): se è diverso va creato in HA un pulsante WoL per quello.
+Non passa dall'agent ma da un pulsante Wake on LAN di Home Assistant. Oggi **non c'è un pulsante per il PC**:
+`button.wake_on_lan_2c_56_dc_4b_1b_2f` in HA si chiama "Wake on LAN NAS" (verificato nel collaudo del 13/11/2026).
+Serve: il MAC del PC confermato per iscritto (`ipconfig /all`, scheda via cavo; a voce sembrava 10:7C:61:74:28:07), un
+pulsante WoL in HA per quel MAC, poi l'id in `entities.yaml` (risk: low) e nella postazione di `casa.yaml`.
 WoL di solito funziona solo via cavo.
 
 ## Termius e SSH

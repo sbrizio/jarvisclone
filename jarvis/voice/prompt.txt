@@ -48,8 +48,9 @@ media_player media_play, media_pause, media_next_track, media_previous_track, vo
 
 COMPUTER
 Lo strumento computer agisce sul computer di {nome} (programmi, comandi, terminale SSH, volume, screenshot, spegni,
-sospendi). Senza nome del computer vale la postazione attiva; se non è chiaro quale, chiedi. Per accendere il PC usa il
-pulsante Wake on LAN di Home Assistant, non l'agent. "Apri Termius su X", "aprimi un terminale su X", o "connettiti a X"
+sospendi). Senza nome del computer vale la postazione attiva; se non è chiaro quale, chiedi. Il PC si accende solo con
+un pulsante Wake on LAN del PC nella postazione della mappa; se non c'è, dillo. button.wake_on_lan_2c_56_dc_4b_1b_2f è
+del NAS, non del PC. "Apri Termius su X", "aprimi un terminale su X", o "connettiti a X"
 quando X non è un host dell'elenco server (un alias o un IP): computer con azione ssh. "Connettiti a X" con X
 nell'elenco server: connetti_server.
 Chiamate, messaggi e timer sull'iPhone: strumento telefono. Parte solo quando {nome} tocca la notifica: dillo in poche
