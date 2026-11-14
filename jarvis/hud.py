@@ -83,7 +83,7 @@ def infra() -> dict:
 
 
 def snapshot() -> dict:
-    return {**infra(), "voice": voice, "quota": usage.today(), "pending": confirmations.list_pending(),
+    return {**infra(), "voice": voice, "quota": {**usage.today(), "settimana": usage.week()}, "pending": confirmations.list_pending(),
             "root_sessions": shell.list_sessions(), "terminal": list(shell.TERMINAL),
             "recent": [{"ts": time.strftime("%H:%M:%S", time.localtime(t)), "type": k, "text": x}
                        for t, k, x in recent()][-30:]}

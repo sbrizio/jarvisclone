@@ -39,6 +39,7 @@ class FakeSession:
         for i in items:
             self.q.put_nowait(i)
         self.audio, self.tool_responses, self.client = [], [], []
+        self.ends = 0
 
     def push(self, *items):
         for i in items:
@@ -55,8 +56,11 @@ class FakeSession:
             if item.server_content and item.server_content.turn_complete:
                 return
 
-    async def send_realtime_input(self, audio):
-        self.audio.append(audio)
+    async def send_realtime_input(self, audio=None, audio_stream_end=None):
+        if audio_stream_end:
+            self.ends += 1
+        else:
+            self.audio.append(audio)
 
     async def send_tool_response(self, function_responses):
         self.tool_responses.append(function_responses)

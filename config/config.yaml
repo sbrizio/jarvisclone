@@ -54,6 +54,10 @@ voice:
   lingua: it-IT
   vocabolario: [Jarvis, Stefano, pve, pve2, nodo1, nodo2, linuxserver, servizi, opnsense, ncpa, docker, jellyfin, NAS, Proxmox, confermo]
   barge_in: false                # mentre Jarvis parla il microfono non arriva a Gemini
+  live_chiudi_dopo_s: 25         # Live si chiude dopo tanti secondi senza attività (0: resta aperto finché sveglio)
+  veloce:                        # comandi noti (luci, media, ora, meteo, PC, stati, scene low) senza Live
+    attivo: true                 # false: Live si apre al risveglio, come prima
+    whisper: tiny                # tiny ~0,8 s a frase su questa VM, base ~1,7 s, small ~5 s
 
 persona:
   nome: Stefano                  # come Jarvis ti chiama

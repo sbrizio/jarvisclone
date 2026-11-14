@@ -32,6 +32,7 @@ SLICE = 2400          # 50 ms: un'interruzione ferma l'audio in fretta
 TOOL_TIMEOUT = 90.0   # più del service-restart (60 s)
 STALL_LIMIT = 30.0    # silenzio del server dopo un invio prima di ricostruire la sessione
 BACKOFF_MAX = 60.0
+END_SILENCE = bytes(32000)  # 1 s a 16 kHz dopo ogni frase
 
 
 class Stalled(Exception):
@@ -58,6 +59,7 @@ class LiveEngine:
         self._deadline: float | None = None
         self._tool_tasks: set[asyncio.Task] = set()
         self._heard, self._said = TurnText(), TurnText()
+        self.last_activity = time.monotonic()    # ultimo audio mandato o ultima risposta: per chiudere da fermi
 
     def config(self) -> types.LiveConnectConfig:
         v = self.cfg
@@ -80,10 +82,26 @@ class LiveEngine:
         s = self._session
         if s is None or (not self.barge_in and self.timeline.jarvis_speaking()):
             return
+        self.last_activity = time.monotonic()
         try:
             await s.send_realtime_input(audio=types.Blob(data=pcm, mime_type="audio/pcm;rate=16000"))
         except Exception as e:
             log.warning("audio non inviato: %s", type(e).__name__)   # la ricezione vedrà la chiusura
+
+    async def audio_end(self) -> None:
+        """Fine della frase: il microfono smette di mandare. Il solo audio_stream_end non basta (provato il 14/11:
+        nessuna risposta): il rilevatore di Gemini vuole sentire il silenzio, quindi prima ne arriva un secondo."""
+        if self._session is not None:
+            try:
+                await self._session.send_realtime_input(audio=types.Blob(data=END_SILENCE,
+                                                                         mime_type="audio/pcm;rate=16000"))
+                await self._session.send_realtime_input(audio_stream_end=True)
+            except Exception as e:
+                log.warning("fine audio non inviata: %s", type(e).__name__)
+
+    def idle_for(self) -> float:
+        """Secondi da quando Live non fa niente: 0 finché uno strumento sta lavorando."""
+        return 0.0 if self._tool_tasks else time.monotonic() - self.last_activity
 
     async def send_text(self, text: str) -> None:
         if self._session is not None:
@@ -146,6 +164,8 @@ class LiveEngine:
 
     async def _message(self, s, r) -> None:
         self._deadline = None               # qualunque cosa arrivi dimostra che il server è vivo
+        if r.data or r.server_content or r.tool_call:
+            self.last_activity = time.monotonic()
         up = r.session_resumption_update
         if up is not None and up.resumable and up.new_handle:   # a metà turno il codice non è riutilizzabile
             self._handle = up.new_handle
@@ -219,7 +239,7 @@ class LiveEngine:
             resumed, started, err = self._handle is not None, time.monotonic(), None
             try:
                 async with self.connect(model, self.config()) as s:
-                    self._session, self._deadline = s, None
+                    self._session, self._deadline, self.last_activity = s, None, time.monotonic()
                     audit.timing("live_calda" if resumed else "live_fredda", time.monotonic() - started)
                     await self.sink(Event("connected", {"model": model, "resumed": resumed}))
                     backoff = self.backoff_start

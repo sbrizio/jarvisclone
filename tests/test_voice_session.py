@@ -61,7 +61,7 @@ class FakeWake:
 
 
 class Rig:
-    def __init__(self, *outcomes, sleep_after=60.0, wake_ok=True):
+    def __init__(self, *outcomes, sleep_after=60.0, wake_ok=True, fast_stt=None, live_idle=None):
         self.ws = FakeWS()
         self.connect = FakeConnect(*outcomes)
         self.wakes = []
@@ -83,7 +83,8 @@ class Rig:
                                  tts=lambda text: bytes(2400))
 
         self.s = VoiceSession(self.ws, make_engine=make_engine, make_vad=make_vad, make_wake=make_wake,
-                              make_reserve=make_reserve, sleep_after=sleep_after, tick=0.01)
+                              make_reserve=make_reserve, make_fast_stt=lambda: fast_stt, sleep_after=sleep_after,
+                              tick=0.01, live_idle=live_idle)
         self.bus = []
 
         async def on_bus(m):
@@ -316,11 +317,11 @@ def test_coda_dell_eco_ferma_la_voce_di_jarvis(monkeypatch):
         s.push(msg(data=bytes(480)))
         await until(lambda: rig.s.timeline.jarvis)
         await asyncio.sleep(rig.s.timeline.jarvis[-1].end - time.time() + 0.01)
-        rig.ws.mic(QUIET)
+        rig.ws.mic(VOICE)                       # solo la voce va a Live: il silenzio non esce più
         await asyncio.sleep(0.02)
         assert s.audio == []
         await asyncio.sleep(0.3)
-        rig.ws.mic(QUIET)
+        rig.ws.mic(VOICE)
         await until(lambda: s.audio)
 
     scene(fn, s)

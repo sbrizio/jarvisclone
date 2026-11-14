@@ -97,6 +97,35 @@ letture reali (6 server, HA), agent vero in HTTPS, durata 30 minuti (+10 MB). Tr
 - Rollback provato davvero: `tools/rollback-v2.sh` → v2 in 2,6 s (worktree `/opt/jarvis-v2-rollback` sul tag
   `v3-partenza`), `tools/rollback-v2.sh --v3` → v3 in 2,5 s. Tag `v3` sulla consegna.
 
+## Meno Gemini Live (14/11): fatto, non ancora in produzione
+Le regole di sicurezza non cambiano: ogni azione passa da hub → actions → rules come prima.
+- **Percorso veloce** (`jarvis/voice/fast.py`, `voice.veloce` in config.yaml): dopo la sveglia ogni frase la trascrive
+  Whisper tiny in locale; ora, meteo, luci/media/prese low, "accendi il PC", stato di luci e server e scene fatte solo
+  di azioni low le esegue il codice e risponde Piper. Tutto il resto (anche ogni azione medium/high, due comandi in una
+  frase, frasi incerte) apre Live, che riceve la frase com'era detta: le conferme a voce restano quelle di Live.
+  Whisper small qui impiega 5 s a frase, base 1,7 s, tiny 0,8 s: scelto tiny con un elenco di parole suggerite.
+  Scaricati in `models/whisper` anche base e tiny (fuori da git).
+- **Live si chiude da fermo** dopo `voice.live_chiudi_dopo_s` (25 s) dall'ultima attività (mai con conferme in attesa o
+  strumenti al lavoro) e riceve audio solo durante le frasi. Trovato con Gemini vero: il solo `audio_stream_end` non
+  fa rispondere, serve 1 s di silenzio prima (`live.END_SILENCE`).
+- **HUD**, pannello Voce e quota: minuti Live per giorno, comandi e minuti del percorso veloce, riserva, media Live
+  sui 7 giorni (`usage.week`). Una riga rovinata del registro non azzera più i conteggi.
+- Tempi veri (`tools/prova_veloce.py`: frasi di Piper al microfono, HA in lettura, Gemini vero), fine frase → primo audio:
+
+  | percorso | misure |
+  |---|---|
+  | veloce, che ore sono | 1,62 / 1,69 / 1,80 / 2,27 s (Whisper 0,73–0,99 s) |
+  | veloce, meteo (HA) | 2,53 / 2,57 s |
+  | Live già aperto | 0,90 / 0,91 / 1,39 / 1,56 s (con strumento) |
+  | Live aperto da una frase non riconosciuta | 3,73 / 3,96 / 4,00 s (Whisper + connessione 0,73–0,88 s) |
+
+  Il percorso veloce non usa minuti Live ma è circa 1 s più lento di un Live già aperto; una frase non riconosciuta
+  paga circa 2,5 s in più di prima (Whisper + apertura). Prima Live restava aperto da sveglio fino a 2 minuti di
+  silenzio; nella prova 4 domande libere = 64 s di Live, 4 comandi veloci = 0 s.
+- Test: `tests/test_veloce.py` (29), aggiornati `test_voice_session.py` e `test_voice_live.py`.
+- **Per accenderlo**: `sudo systemctl restart jarvis-v2` (il codice è già sul disco: parte al prossimo riavvio).
+  Per tornare a prima senza toccare il codice: `voice.veloce.attivo: false` e `live_chiudi_dopo_s: 0`.
+
 ## Da fare a mano (Stefano), in ordine
 1. **Kiosk e Mark LV ora vanno in HTTPS**: `http://…:8000` non risponde più dalla rete. Orange Pi: certificato con
    certutil e nuovo comando di avvio (guida su `http://192.168.1.230/ca`); Mark LV: `https://192.168.1.230` con la CA.

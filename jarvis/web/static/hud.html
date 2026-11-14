@@ -254,6 +254,13 @@ function kv(box, pairs) {
   box.replaceChildren();
   for (const [k, v] of pairs) box.append(el('dt', '', k), el('dd', '', dash(v)));
 }
+function weekRows(w) {     // minuti Live per giorno e per percorso, media dei 7 giorni
+  if (!w) return [];
+  return [['Live 7 giorni', `media ${w.media_live_min} min/giorno`],
+          ...w.giorni.map(d => [d.giorno.slice(8, 10) + '/' + d.giorno.slice(5, 7),
+            `Live ${d.live_min} min (${d.live_sessioni}) · veloce ${d.veloce_comandi} comandi (${d.veloce_min} min)` +
+            (d.riserva_min ? ` · riserva ${d.riserva_min} min` : '')])];
+}
 const voiceState = {};
 function renderVoice(v, quota) {
   Object.assign(voiceState, v);
@@ -262,7 +269,8 @@ function renderVoice(v, quota) {
   document.body.classList.toggle('awake', !!voiceState.awake);
   kv($('voce'), [['Stato', voiceState.awake ? 'sveglio' : 'in attesa di Hey Jarvis'], ['Motore', voiceState.engine],
                  ['Modello Live', voiceState.model], ['In pausa', paused.join(', ') || 'nessuno'],
-                 ['Quota oggi', `${q.sessions ?? 0} sessioni, ${q.live_minutes ?? 0} min Live, ${q.quota_errors ?? 0} stop quota`]]);
+                 ['Quota oggi', `${q.sessions ?? 0} sessioni, ${q.live_minutes ?? 0} min Live, ${q.quota_errors ?? 0} stop quota`],
+                 ...weekRows(q.settimana)]);
 }
 async function decide(path, body) {
   const r = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Jarvis-Key': KEY}, body: JSON.stringify(body)});

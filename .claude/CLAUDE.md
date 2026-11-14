@@ -64,18 +64,24 @@ jarvis/
                            ogni risultato passa da redact, l'output dei server anche da untrusted
   voice/prompt.py, prompt.txt  prompt di sistema: non contiene mai la parola che spetta solo a Stefano
   voice/live_models.py     scala dei modelli Live e pause: si cambia solo per quota o modello non disponibile
-  voice/usage.py           state/voice_usage.jsonl: ora, modello, durata, errore (campi fissi e sagoma, mai testo né chiave)
+  voice/usage.py           state/voice_usage.jsonl: ora, modello, durata, errore (campi fissi e sagoma, mai testo né chiave);
+                           modello "veloce" = un comando del percorso veloce; week() per l'HUD (7 giorni, per percorso)
   voice/engine.py          contratto comune dei motori e degli eventi
   voice/live.py            motore Gemini Live: ripresa, compressione, strumenti in task a parte, riconnessione
   voice/fallback.py        riserva: Groq, poi Whisper locale; jarvis.llm, poi emergency.py; voce Piper
   voice/emergency.py       comandi semplici riconosciuti dal codice: solo letture e azioni low
+  voice/fast.py            percorso veloce: match() riconosce ora, meteo, luci/media/prese low, accendi PC, stati,
+                           scene tutte low; run() esegue via hub/ops. Nel dubbio None = la frase va a Live
   brain/memory.py          note in state/memory.json: nel prompt le 6 più recenti col testo, delle altre i titoli;
                            rifiuta segreti, la parola di conferma e testi di comandi
   brain/recap.py           fine sessione (sonno o scollegamento): al massimo 3 fatti dalla conversazione, via llm.py
   brain/web_search.py      ricerca DuckDuckGo: i risultati arrivano al modello marcati come dati
   brain/deep.py            strumento approfondisci: domanda e contesto dopo redact, mai file, via llm.chat con la
                            fila llm.deep_providers (poi la fila normale); risposta marcata da untrusted
-  voice/session.py         una sessione per microfono: sveglia, sonno, audio, coda dell'eco; Gemini si collega solo da sveglio
+  voice/session.py         una sessione per microfono: sveglia, sonno, audio, coda dell'eco. Sveglio: Whisper tiny
+                           (voice.veloce) + fast.py; Live si apre solo per le frasi non riconosciute (le riceve com'erano),
+                           riceve audio solo durante le frasi (+1 s di silenzio e audio_stream_end: senza, non risponde)
+                           e si chiude dopo voice.live_chiudi_dopo_s (25) senza attività, mai con conferme in attesa
   ha.py        client REST di Home Assistant: stato, servizi, meteo con previsioni a 4 giorni, catalogo
   actions.py   request_action(): rules -> confirmations -> execute (ha)
   ops.py       server_op / propose_script / schedule_script via SSH (chiave JARVIS_ROOT/.ssh/id_jarvis)
@@ -101,6 +107,7 @@ agent/make_installers.py   script bash dell'agente (identico al v1) + generatore
 agent/pc/                  agent Windows e Mac (solo libreria standard) e i due installatori (li serve la dashboard)
 deploy/                    unit systemd e Caddyfile
 tools/prova_agent.py       prova vera dell'agent in HTTPS; tools/collaudo_*.py contro l'istanza sulla 8001
+tools/prova_veloce.py      tempi veri percorso veloce contro Live (Piper -> microfono, HA in lettura, JARVIS_ROOT temporaneo)
 tools/test_llm.py          prova manuale dei servizi LLM veri (rete vera, fuori da pytest)
 tools/prova_motore.py, prova_riserva.py   prove vere di Live e riserva (rete vera, fuori da pytest)
 tests/                     pytest; conftest blocca rete, DNS e SSH veri e usa un JARVIS_ROOT temporaneo

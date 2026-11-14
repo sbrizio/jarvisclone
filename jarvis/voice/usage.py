@@ -34,17 +34,55 @@ def error_fields(err) -> dict:
             "forma": shape(text)}
 
 
-def today() -> dict:
-    """Per l'HUD: sessioni di oggi, minuti su Live e sessioni finite per quota."""
-    day, rows = time.strftime("%Y-%m-%d"), []
+def _rows() -> list[dict]:
+    """Le righe leggibili: una riga rovinata (scrittura interrotta) non deve nascondere tutte le altre."""
+    rows = []
     try:
         with open(settings.get().state_dir / "voice_usage.jsonl") as f:
-            rows = [r for r in map(json.loads, f) if r.get("ora", "").startswith(day)]
-    except (OSError, ValueError):
+            for line in f:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(r, dict):
+                    rows.append(r)
+    except OSError:
         pass
+    return rows
+
+
+def _minutes(rows: list[dict]) -> float:
+    return round(sum(r.get("durata_s") or 0 for r in rows) / 60, 1)
+
+
+def today() -> dict:
+    """Per l'HUD: sessioni di oggi, minuti su Live e sessioni finite per quota."""
+    day = time.strftime("%Y-%m-%d")
+    rows = [r for r in _rows() if r.get("ora", "").startswith(day) and r.get("modello") != "veloce"]
     live = [r for r in rows if r.get("modello") != "riserva"]
-    return {"sessions": len(rows), "live_minutes": round(sum(r.get("durata_s") or 0 for r in live) / 60, 1),
+    return {"sessions": len(rows), "live_minutes": _minutes(live),
             "quota_errors": sum((r.get("errore") or {}).get("tipo") == "quota" for r in rows)}
+
+
+def week(now: float | None = None) -> dict:
+    """Ultimi 7 giorni, per percorso: minuti e sessioni Live, minuti di riserva, comandi del percorso veloce
+    (una riga per comando: durata = trascrizione, esecuzione e voce). Media dei minuti Live sui 7 giorni, oggi compreso."""
+    now = time.time() if now is None else now
+    days = [time.strftime("%Y-%m-%d", time.localtime(now - i * 86400)) for i in range(7)]
+    by_day = {d: [] for d in days}
+    for r in _rows():
+        d = str(r.get("ora", ""))[:10]
+        if d in by_day:
+            by_day[d].append(r)
+    out = []
+    for d in days:
+        rows = by_day[d]
+        live = [r for r in rows if r.get("modello") not in ("riserva", "veloce")]
+        quick = [r for r in rows if r.get("modello") == "veloce"]
+        out.append({"giorno": d, "live_min": _minutes(live), "live_sessioni": len(live),
+                    "riserva_min": _minutes([r for r in rows if r.get("modello") == "riserva"]),
+                    "veloce_comandi": len(quick), "veloce_min": _minutes(quick)})
+    return {"giorni": out, "media_live_min": round(sum(x["live_min"] for x in out) / 7, 1)}
 
 
 def record(model: str, duration_s: float, err=None) -> None:

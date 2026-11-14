@@ -60,19 +60,25 @@ def groq_stt(pcm: bytes) -> str:
 
 
 class LocalWhisper:
-    """Si carica alla prima frase che serve: pesa quasi 2 GB di RAM su una VM da 6."""
+    """Si carica alla prima frase che serve: small pesa quasi 2 GB di RAM su una VM da 6 (tiny, per il percorso
+    veloce, circa 100 MB). hint: parole da suggerire, aiuta molto tiny sui comandi."""
 
-    def __init__(self) -> None:
+    def __init__(self, size: str = "small", hint: str | None = None) -> None:
         self._model = None
+        self.size, self.hint = size, hint
 
-    def __call__(self, pcm: bytes) -> str:
+    def load(self) -> None:
         if self._model is None:
             from faster_whisper import WhisperModel
             root = settings.get().root / "models" / "whisper"
-            path = glob.glob(str(root / "models--*" / "snapshots" / "*"))[0]
+            path = glob.glob(str(root / f"models--Systran--faster-whisper-{self.size}" / "snapshots" / "*"))[0]
             self._model = WhisperModel(path, device="cpu", compute_type="int8", cpu_threads=4, local_files_only=True)
+
+    def __call__(self, pcm: bytes) -> str:
+        self.load()
         audio = np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
-        segments, _ = self._model.transcribe(audio, language="it", beam_size=1, condition_on_previous_text=False)
+        segments, _ = self._model.transcribe(audio, language="it", beam_size=1, condition_on_previous_text=False,
+                                             without_timestamps=True, initial_prompt=self.hint, max_new_tokens=120)
         return " ".join(s.text.strip() for s in segments)
 
 
@@ -157,6 +163,9 @@ class ReserveEngine:
 
     async def send_text(self, text: str) -> None:
         self._turns.put_nowait(("text", text, None))
+
+    async def audio_end(self) -> None:
+        pass                                # la fine della frase la dà speech("end")
 
     def interrupt(self) -> None:
         if self.timeline.jarvis_speaking():
